@@ -1,0 +1,28 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.env
+.env*.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# React (Create React App)
+build/
+
+# General
+.DS_Store
+coverage/
+*.log
+
+backend/.env
+backend/node_modules/
+backend/package-lock.json
+backend/yarn.lock
+
+frontend/.env
+frontend/node_modules
+frontend/package-lock.json
+frontend/yarn.lock
+

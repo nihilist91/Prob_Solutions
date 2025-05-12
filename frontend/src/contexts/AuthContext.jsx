@@ -1,0 +1,110 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
+
+// Create the auth context
+const AuthContext = createContext();
+
+// Custom hook to use the auth context
+export const useAuth = () => {
+  return useContext(AuthContext);
+};
+
+// Provider component that wraps the app and makes auth object available to any child component that calls useAuth()
+export const AuthProvider = ({ children }) => {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  
+  // Check if user is already logged in (from localStorage token)
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      // Set the default authorization header for all axios requests
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      // Fetch user data with the token
+      fetchUserData();
+    } else {
+      setLoading(false);
+    }
+  }, []);
+  
+  // Function to fetch user data using the token
+  const fetchUserData = async () => {
+    try {
+      const response = await axios.get('/api/users/me');
+      setCurrentUser(response.data);
+      setLoading(false);
+    } catch (err) {
+      console.error('Error fetching user data:', err);
+      localStorage.removeItem('token');
+      delete axios.defaults.headers.common['Authorization'];
+      setLoading(false);
+    }
+  };
+  
+  // Login function
+  const login = async (email, password) => {
+    try {
+      setError('');
+      const response = await axios.post('/api/auth/login', { email, password });
+      const { token, user } = response.data;
+      
+      // Save token to localStorage
+      localStorage.setItem('token', token);
+      
+      // Set the default authorization header for all axios requests
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      setCurrentUser(user);
+      return true;
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to login');
+      return false;
+    }
+  };
+  
+  // Register function
+  const register = async (name, email, password) => {
+    try {
+      setError('');
+      const response = await axios.post('/api/auth/register', { name, email, password });
+      const { token, user } = response.data;
+      
+      // Save token to localStorage
+      localStorage.setItem('token', token);
+      
+      // Set the default authorization header for all axios requests
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      setCurrentUser(user);
+      return true;
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to register');
+      return false;
+    }
+  };
+  
+  // Logout function
+  const logout = () => {
+    localStorage.removeItem('token');
+    delete axios.defaults.headers.common['Authorization'];
+    setCurrentUser(null);
+  };
+  
+  const value = {
+    currentUser,
+    isAuthenticated: !!currentUser,
+    loading,
+    error,
+    login,
+    register,
+    logout
+  };
+  
+  return (
+    <AuthContext.Provider value={value}>
+      {!loading && children}
+    </AuthContext.Provider>
+  );
+};
