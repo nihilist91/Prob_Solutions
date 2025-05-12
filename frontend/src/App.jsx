@@ -17,6 +17,8 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
+import ResourcesPage from './pages/ResourcesPage';
+import AdminResourcesPage from './pages/AdminResourcesPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -24,6 +26,21 @@ const ProtectedRoute = ({ children }) => {
   
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+  
+  return children;
+};
+
+// Admin Protected Route Component
+const AdminRoute = ({ children }) => {
+  const { isAuthenticated, currentUser } = useAuth();
+  
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  if (!currentUser || currentUser.role !== 'admin') {
+    return <Navigate to="/resources" replace />;
   }
   
   return children;
@@ -62,6 +79,15 @@ function App() {
               <ProtectedRoute>
                 <ProfilePage />
               </ProtectedRoute>
+            } 
+          />
+          <Route path="/resources" element={<ResourcesPage />} />
+          <Route 
+            path="/resources/admin" 
+            element={
+              <AdminRoute>
+                <AdminResourcesPage />
+              </AdminRoute>
             } 
           />
           <Route path="*" element={<NotFoundPage />} />

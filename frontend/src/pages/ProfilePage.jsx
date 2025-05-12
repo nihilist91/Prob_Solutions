@@ -13,22 +13,31 @@ const ProfilePage = () => {
     );
   }
 
+  // Safely access username and other properties
+  const username = currentUser.username || 'User';
+  const email = currentUser.email || 'No email provided';
+  const avatarInitial = typeof username === 'string' && username.length > 0 ? username.charAt(0).toUpperCase() : '?';
+  const memberSince = currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleDateString() : 'N/A';
+  const problemsCreated = currentUser.problemsCreated || 0;
+  const solutionsSubmitted = currentUser.solutionsSubmitted || 0;
+  const recentProblems = currentUser.recentProblems || [];
+
   return (
     <Box>
       <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
           <Avatar 
             sx={{ width: 80, height: 80, mr: 3, bgcolor: 'primary.main' }}
-            alt={currentUser.name}
+            alt={username}
           >
-            {currentUser.name.charAt(0).toUpperCase()}
+            {avatarInitial}
           </Avatar>
           <Box>
             <Typography variant="h4" gutterBottom>
-              {currentUser.name}
+              {username}
             </Typography>
             <Typography variant="body1" color="text.secondary">
-              {currentUser.email}
+              {email}
             </Typography>
           </Box>
         </Box>
@@ -43,7 +52,7 @@ const ProfilePage = () => {
             <ListItem>
               <ListItemText 
                 primary="Member Since" 
-                secondary={new Date(currentUser.createdAt || Date.now()).toLocaleDateString()} 
+                secondary={memberSince} 
               />
             </ListItem>
           </List>
@@ -57,13 +66,13 @@ const ProfilePage = () => {
             <ListItem>
               <ListItemText 
                 primary="Problems Created" 
-                secondary={currentUser.problemsCreated || 0} 
+                secondary={problemsCreated} 
               />
             </ListItem>
             <ListItem>
               <ListItemText 
                 primary="Solutions Submitted" 
-                secondary={currentUser.solutionsSubmitted || 0} 
+                secondary={solutionsSubmitted} 
               />
             </ListItem>
           </List>
@@ -83,13 +92,13 @@ const ProfilePage = () => {
         <Typography variant="h6" gutterBottom>
           Your Recent Problems
         </Typography>
-        {currentUser.recentProblems && currentUser.recentProblems.length > 0 ? (
+        {recentProblems.length > 0 ? (
           <List>
-            {currentUser.recentProblems.map((problem) => (
-              <ListItem key={problem.id}>
+            {recentProblems.map((problem) => (
+              <ListItem key={problem.id || problem._id}>
                 <ListItemText 
-                  primary={problem.title} 
-                  secondary={new Date(problem.createdAt).toLocaleDateString()} 
+                  primary={problem.title || 'Untitled Problem'} 
+                  secondary={problem.createdAt ? new Date(problem.createdAt).toLocaleDateString() : ''} 
                 />
               </ListItem>
             ))}

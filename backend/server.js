@@ -8,6 +8,7 @@ const morgan = require('morgan');
 const userRoutes = require('./routes/userRoutes');
 const problemRoutes = require('./routes/problemRoutes');
 const solutionRoutes = require('./routes/solutionRoutes');
+const resourceRoutes = require('./routes/resourceRoutes'); // Add this line
 
 // Initialize express app
 const app = express();
@@ -22,6 +23,7 @@ app.use(morgan('dev'));
 app.use('/api/users', userRoutes);
 app.use('/api/problems', problemRoutes);
 app.use('/api/solutions', solutionRoutes);
+app.use('/api/resources', resourceRoutes); // Add this line
 
 // Root route
 app.get('/', (req, res) => {

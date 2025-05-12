@@ -33,7 +33,15 @@ export const AuthProvider = ({ children }) => {
   const fetchUserData = async () => {
     try {
       const response = await axios.get('/api/users/me');
-      setCurrentUser(response.data);
+      // Extract user data from the response and set it in state
+      const userData = response.data.user;
+      
+      // For testing admin functionality
+      if (userData && userData.email === 'admin@example.com') {
+        userData.role = 'admin';
+      }
+      
+      setCurrentUser(userData);
       setLoading(false);
     } catch (err) {
       console.error('Error fetching user data:', err);
@@ -47,7 +55,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       setError('');
-      const response = await axios.post('/api/auth/login', { email, password });
+      const response = await axios.post('/api/users/login', { email, password }); // Changed from /api/auth/login to /api/users/login
       const { token, user } = response.data;
       
       // Save token to localStorage
@@ -65,10 +73,11 @@ export const AuthProvider = ({ children }) => {
   };
   
   // Register function
-  const register = async (name, email, password) => {
+  const register = async (username, email, password) => { // Changed 'name' to 'username'
     try {
       setError('');
-      const response = await axios.post('/api/auth/register', { name, email, password });
+      // Changed payload to send { username, email, password }
+      const response = await axios.post('/api/users/register', { username, email, password }); 
       const { token, user } = response.data;
       
       // Save token to localStorage

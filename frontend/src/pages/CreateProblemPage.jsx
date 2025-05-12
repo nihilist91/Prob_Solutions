@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Typography, Box, TextField, Button, Paper, Alert } from '@mui/material';
+import { 
+  Typography, Box, TextField, Button, Paper, Alert,
+  MenuItem, Select, FormControl, InputLabel, FormHelperText 
+} from '@mui/material';
+import axios from 'axios';
+
+const CATEGORIES = ['Technology', 'Science', 'Mathematics', 'Programming', 'Business', 'Other'];
 
 const CreateProblemPage = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  const [tags, setTags] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -15,7 +22,7 @@ const CreateProblemPage = () => {
     e.preventDefault();
     
     if (!title || !description || !category) {
-      setError('Please fill in all fields');
+      setError('Please fill in all required fields');
       return;
     }
     
@@ -23,19 +30,28 @@ const CreateProblemPage = () => {
     setError('');
     
     try {
-      // Replace with actual API call: await axios.post('/api/problems', { title, description, category });
-      // Simulating API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Convert comma-separated tags to array
+      const tagsArray = tags.split(',')
+        .map(tag => tag.trim())
+        .filter(tag => tag.length > 0);
+      
+      // Submit to the real API
+      const response = await axios.post('/api/problems', { 
+        title, 
+        description, 
+        category,
+        tags: tagsArray
+      });
       
       setSuccess(true);
       setLoading(false);
       
-      // Redirect after a short delay
+      // Redirect to the new problem page
       setTimeout(() => {
-        navigate('/problems');
-      }, 2000);
+        navigate(`/problems/${response.data.problem._id}`);
+      }, 1500);
     } catch (err) {
-      setError('Failed to create problem');
+      setError('Failed to create problem: ' + (err.response?.data?.message || err.message));
       setLoading(false);
     }
   };
@@ -64,16 +80,32 @@ const CreateProblemPage = () => {
             disabled={loading || success}
           />
           
+          <FormControl fullWidth margin="normal" required>
+            <InputLabel id="category-label">Category</InputLabel>
+            <Select
+              labelId="category-label"
+              id="category"
+              value={category}
+              label="Category"
+              onChange={(e) => setCategory(e.target.value)}
+              disabled={loading || success}
+            >
+              {CATEGORIES.map(cat => (
+                <MenuItem key={cat} value={cat}>{cat}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          
           <TextField
             margin="normal"
-            required
             fullWidth
-            id="category"
-            label="Category"
-            name="category"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            id="tags"
+            label="Tags (comma-separated)"
+            name="tags"
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
             disabled={loading || success}
+            helperText="Optional: Add relevant tags separated by commas (e.g. algorithm, optimization, frontend)"
           />
           
           <TextField
@@ -92,9 +124,10 @@ const CreateProblemPage = () => {
           
           <Box sx={{ mt: 3, display: 'flex', justifyContent: 'space-between' }}>
             <Button
+              type="button"
               variant="outlined"
               onClick={() => navigate('/problems')}
-              disabled={loading}
+              disabled={loading || success}
             >
               Cancel
             </Button>

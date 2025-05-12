@@ -16,6 +16,9 @@ const Header = () => {
           <Button color="inherit" component={RouterLink} to="/problems">
             Problems
           </Button>
+          <Button color="inherit" component={RouterLink} to="/resources">
+            Resources
+          </Button>
           {isAuthenticated ? (
             <>
               <Button color="inherit" component={RouterLink} to="/problems/create">

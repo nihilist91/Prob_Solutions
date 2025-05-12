@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Typography, Box, TextField, Button, Paper, Alert, Chip } from '@mui/material';
+import axios from 'axios';
 
 const CreateSolutionPage = () => {
   const { id } = useParams();
   const [problem, setProblem] = useState(null);
-  const [solution, setSolution] = useState('');
+  const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -13,24 +14,14 @@ const CreateSolutionPage = () => {
   const navigate = useNavigate();
   
   useEffect(() => {
-    // Simulated API call to fetch problem details
-    // In a real app, this would be replaced with an actual API call
+    // Real API call to fetch problem details
     const fetchProblem = async () => {
       try {
-        // Replace with actual API call: const response = await axios.get(`/api/problems/${id}`);
-        
-        // Simulated data
-        const sampleProblem = {
-          id: parseInt(id),
-          title: 'Sample Problem',
-          description: 'This is a detailed description of the problem. It explains the challenge, constraints, and expected outcomes.',
-          category: 'Computer Science'
-        };
-        
-        setProblem(sampleProblem);
+        const response = await axios.get(`/api/problems/${id}`);
+        setProblem(response.data.problem);
         setLoading(false);
       } catch (err) {
-        setError('Failed to fetch problem details');
+        setError('Failed to fetch problem details: ' + (err.response?.data?.message || err.message));
         setLoading(false);
       }
     };
@@ -41,7 +32,7 @@ const CreateSolutionPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!solution) {
+    if (!content) {
       setError('Please provide a solution');
       return;
     }
@@ -50,9 +41,11 @@ const CreateSolutionPage = () => {
     setError('');
     
     try {
-      // Replace with actual API call: await axios.post(`/api/problems/${id}/solutions`, { content: solution });
-      // Simulating API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Submit solution to the real API
+      await axios.post('/api/solutions', { 
+        content, 
+        problemId: id 
+      });
       
       setSuccess(true);
       setSubmitting(false);
@@ -60,9 +53,9 @@ const CreateSolutionPage = () => {
       // Redirect after a short delay
       setTimeout(() => {
         navigate(`/problems/${id}`);
-      }, 2000);
+      }, 1500);
     } catch (err) {
-      setError('Failed to submit solution');
+      setError('Failed to submit solution: ' + (err.response?.data?.message || err.message));
       setSubmitting(false);
     }
   };
@@ -96,60 +89,73 @@ const CreateSolutionPage = () => {
     );
   }
   
+  // Check if problem is still open for solutions
+  if (problem.status !== 'Open') {
+    return (
+      <Box sx={{ py: 4 }}>
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          This problem is marked as {problem.status} and is no longer accepting new solutions.
+        </Alert>
+        <Button 
+          variant="contained"
+          onClick={() => navigate(`/problems/${id}`)}
+        >
+          Back to Problem
+        </Button>
+      </Box>
+    );
+  }
+  
   return (
     <Box>
-      <Button 
-        variant="outlined" 
-        sx={{ mb: 3 }}
-        onClick={() => navigate(`/problems/${id}`)}
-      >
-        Back to Problem
-      </Button>
-      
       <Typography variant="h4" component="h1" gutterBottom>
-        Submit Solution
+        Submit a Solution
       </Typography>
-      
-      <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
-        <Typography variant="h5" gutterBottom>
-          {problem.title}
-        </Typography>
-        
-        <Chip 
-          label={problem.category} 
-          size="small" 
-          sx={{ mb: 2 }} 
-        />
-        
-        <Typography variant="body1" paragraph>
-          {problem.description}
-        </Typography>
-      </Paper>
       
       {error && <Alert severity="error" sx={{ my: 2 }}>{error}</Alert>}
       {success && <Alert severity="success" sx={{ my: 2 }}>Solution submitted successfully!</Alert>}
       
+      <Paper elevation={3} sx={{ p: 4, mb: 4 }}>
+        <Box sx={{ mb: 3 }}>
+          <Typography variant="h5" gutterBottom>
+            {problem.title}
+          </Typography>
+          <Chip 
+            label={problem.category} 
+            size="small" 
+            sx={{ mb: 2 }} 
+          />
+          <Typography variant="body1" paragraph whiteSpace="pre-wrap">
+            {problem.description}
+          </Typography>
+        </Box>
+      </Paper>
+      
       <Paper elevation={3} sx={{ p: 4 }}>
         <Box component="form" onSubmit={handleSubmit} noValidate>
-          <Typography variant="h6" gutterBottom>
-            Your Solution
-          </Typography>
-          
           <TextField
             margin="normal"
             required
             fullWidth
-            id="solution"
-            label="Solution Content"
-            name="solution"
+            id="content"
+            label="Your Solution"
+            name="content"
             multiline
-            rows={8}
-            value={solution}
-            onChange={(e) => setSolution(e.target.value)}
+            rows={10}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
             disabled={submitting || success}
           />
           
-          <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
+          <Box sx={{ mt: 3, display: 'flex', justifyContent: 'space-between' }}>
+            <Button
+              type="button"
+              variant="outlined"
+              onClick={() => navigate(`/problems/${id}`)}
+              disabled={submitting || success}
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               variant="contained"
