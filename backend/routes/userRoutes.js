@@ -99,15 +99,42 @@ router.post('/login', async (req, res) => {
 // @access  Private
 router.get('/me', protect, async (req, res) => {
   try {
+    // Find user and populate problems and solutions with relevant data
     const user = await User.findById(req.user._id)
-      .populate('problems', 'title category status')
-      .populate('solutions', 'problem isAccepted');
+      .populate({
+        path: 'problems',
+        select: 'title category status createdAt solutions',
+        options: { sort: { createdAt: -1 } } // Sort by newest first
+      })
+      .populate({
+        path: 'solutions',
+        select: 'content problem createdAt',
+        populate: {
+          path: 'problem',
+          select: 'title'
+        }
+      });
+    
+    // Add counts and additional data for the frontend
+    const userData = user.toObject();
+    
+    // Add problem and solution counts
+    userData.problemsCreated = userData.problems ? userData.problems.length : 0;
+    userData.solutionsSubmitted = userData.solutions ? userData.solutions.length : 0;
+    
+    // Get recent problems (limited to 5)
+    userData.recentProblems = userData.problems ? 
+      userData.problems.slice(0, 5).map(p => ({
+        ...p,
+        solutionCount: p.solutions ? p.solutions.length : 0
+      })) : [];
     
     res.status(200).json({
       success: true,
-      user
+      user: userData
     });
   } catch (error) {
+    console.error('Error fetching user profile:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
@@ -138,6 +165,63 @@ router.put('/me', protect, async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   PUT /api/users/change-password
+// @desc    Change user password
+// @access  Private
+router.put('/change-password', protect, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Please provide both current and new password' 
+      });
+    }
+    
+    // Get user with password
+    const user = await User.findById(req.user._id).select('+password');
+    
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        message: 'User not found' 
+      });
+    }
+    
+    // Check if current password is correct
+    const isMatch = await user.matchPassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ 
+        success: false, 
+        message: 'Current password is incorrect' 
+      });
+    }
+    
+    // Validate new password
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long'
+      });
+    }
+    
+    // Update password
+    user.password = newPassword;
+    await user.save();
+    
+    res.status(200).json({
+      success: true,
+      message: 'Password updated successfully'
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      message: error.message 
+    });
   }
 });
 

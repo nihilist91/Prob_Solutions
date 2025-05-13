@@ -66,7 +66,7 @@ const ProblemSchema = new mongoose.Schema({
 
 // Virtual for solution count
 ProblemSchema.virtual('solutionCount').get(function() {
-  return this.solutions.length;
+  return this.solutions && Array.isArray(this.solutions) ? this.solutions.length : 0;
 });
 
 // Index for search functionality

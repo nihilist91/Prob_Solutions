@@ -748,26 +748,26 @@ const CreateSolutionPage = () => {
                     
                     {/* Only show this button when images exist or drag area is not shown */}
                     {(images.length > 0 || isDragging) && (
-                      <Button
-                        variant="outlined"
-                        component="label"
-                        startIcon={<PhotoIcon />}
-                        sx={{ 
-                          borderRadius: 2, 
-                          py: 1,
-                          borderStyle: 'dashed'
-                        }}
+                    <Button
+                      variant="outlined"
+                      component="label"
+                      startIcon={<PhotoIcon />}
+                      sx={{ 
+                        borderRadius: 2, 
+                        py: 1,
+                        borderStyle: 'dashed'
+                      }}
                         disabled={submitting || success || images.length >= 5 || uploadingImages}
-                      >
-                        {images.length === 0 ? 'Upload Images' : 'Add More Images'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          hidden
-                          onChange={handleImageChange}
-                        />
-                      </Button>
+                    >
+                      {images.length === 0 ? 'Upload Images' : 'Add More Images'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        onChange={handleImageChange}
+                      />
+                    </Button>
                     )}
                     
                     <FormHelperText sx={{ ml: 1.5 }}>

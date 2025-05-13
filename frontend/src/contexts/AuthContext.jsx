@@ -51,14 +51,16 @@ export const AuthProvider = ({ children }) => {
   const fetchUserData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get('/api/users/me');
+      const response = await axios.get('/api/users/me', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
       // Extract user data from the response and set it in state
       const userData = response.data.user;
       
-      // For testing admin functionality
-      if (userData && userData.email === 'admin@example.com') {
-        userData.role = 'admin';
-      }
+      console.log('User profile data:', userData); // Log the user data for debugging
       
       // Include token in the currentUser object
       setCurrentUser({...userData, token});

@@ -1,0 +1,30 @@
+services:
+  # Backend API service
+  - type: web
+    name: prob-solutions-api
+    runtime: node
+    buildCommand: cd backend && npm install && npm run build
+    startCommand: cd backend && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+  
+  # Frontend static site
+  - type: web
+    name: prob-solutions-frontend
+    runtime: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://prob-solutions-api.onrender.com
+      - key: VITE_IMGBB_API_KEY
+        sync: false 

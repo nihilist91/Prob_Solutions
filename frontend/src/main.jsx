@@ -6,6 +6,8 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import App from './App';
 import { AuthProvider } from './contexts/AuthContext';
+import './index.css';
+import axios from 'axios';
 
 // Create a client for React Query
 const queryClient = new QueryClient();
@@ -39,6 +41,15 @@ const theme = createTheme({
     },
   },
 });
+
+// Set Axios default base URL based on environment
+if (import.meta.env.MODE === 'production') {
+  // In production, use the environment variable or fallback to your render domain
+  axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'https://prob-solutions-api.onrender.com';
+} else {
+  // In development, use the proxy configured in vite.config.js
+  axios.defaults.baseURL = '';
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

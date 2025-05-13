@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Typography, Box, Paper, Button, Divider, List, ListItem, Chip, Alert,
   Avatar, Container, Grid, useTheme, alpha, Card, CardContent, CardHeader,
-  IconButton, Tooltip, Dialog, DialogContent, ImageList, ImageListItem
+  IconButton, Tooltip, Dialog, DialogContent, ImageList, ImageListItem,
+  Menu, MenuItem, ListItemIcon, ListItemText
 } from '@mui/material';
 import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +27,9 @@ import CloseIcon from '@mui/icons-material/Close';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import ImageIcon from '@mui/icons-material/Image';
+import DoneIcon from '@mui/icons-material/Done';
+import HighlightOffIcon from '@mui/icons-material/HighlightOff';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 
 const ProblemDetailPage = () => {
   const { id } = useParams();
@@ -36,6 +40,8 @@ const ProblemDetailPage = () => {
   const navigate = useNavigate();
   const { isAuthenticated, currentUser } = useAuth();
   const theme = useTheme();
+  const [statusMenu, setStatusMenu] = useState(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   
   // Get category icon
   const getCategoryIcon = (category) => {
@@ -108,6 +114,49 @@ const ProblemDetailPage = () => {
     });
   };
   
+  // Handle opening status menu
+  const handleOpenStatusMenu = (event) => {
+    setStatusMenu(event.currentTarget);
+  };
+
+  // Handle closing status menu
+  const handleCloseStatusMenu = () => {
+    setStatusMenu(null);
+  };
+  
+  // Handle problem status change
+  const handleStatusChange = async (newStatus) => {
+    if (!isAuthenticated || !isAuthor) return;
+    
+    setUpdatingStatus(true);
+    handleCloseStatusMenu();
+    
+    try {
+      const response = await axios.put(
+        `/api/problems/${problem._id}`,
+        { status: newStatus },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('token')}`
+          }
+        }
+      );
+      
+      if (response.data.success) {
+        // Update local problem data
+        setProblem({
+          ...problem,
+          status: newStatus
+        });
+      }
+    } catch (err) {
+      setError('Failed to update problem status: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+  
   useEffect(() => {
     // Real API call to fetch problem details
     const fetchProblemDetails = async () => {
@@ -170,7 +219,20 @@ const ProblemDetailPage = () => {
   }
   
   const canAddSolution = isAuthenticated && problem.status === 'Open';
-  const isAuthor = isAuthenticated && currentUser && problem.user && currentUser.id === problem.user._id;
+  const isAuthor = isAuthenticated && currentUser && problem.user && 
+                  (currentUser.id === problem.user._id || 
+                   currentUser._id === problem.user._id || 
+                   currentUser.id === problem.user.id);
+  
+  console.log('Auth Check:', { 
+    isAuthenticated, 
+    currentUserId: currentUser?.id, 
+    currentUser_Id: currentUser?._id,
+    problemUserId: problem.user?.id,
+    problemUser_Id: problem.user?._id,
+    isAuthor 
+  });
+  
   const solutions = problem.solutions || [];
   const formattedDate = new Date(problem.createdAt).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -250,7 +312,77 @@ const ProblemDetailPage = () => {
               </Box>
             </Grid>
             
-            <Grid item xs={12} sm={4} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }}>
+            <Grid item xs={12} sm={4} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' }, gap: 1 }}>
+              {isAuthor && (
+                <>
+                  <Button 
+                    variant="outlined"
+                    startIcon={<MoreVertIcon />}
+                    onClick={handleOpenStatusMenu}
+                    disabled={updatingStatus}
+                    sx={{ 
+                      fontWeight: 600,
+                      borderRadius: 2,
+                      textTransform: 'none',
+                      borderColor: alpha('#ffffff', 0.5),
+                      color: '#ffffff',
+                      '&:hover': {
+                        borderColor: '#ffffff',
+                        bgcolor: alpha('#ffffff', 0.1),
+                      }
+                    }}
+                  >
+                    Change Status
+                  </Button>
+                  <Menu
+                    anchorEl={statusMenu}
+                    open={Boolean(statusMenu)}
+                    onClose={handleCloseStatusMenu}
+                    transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+                    anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                    PaperProps={{
+                      sx: {
+                        mt: 1,
+                        boxShadow: 3,
+                        borderRadius: 2,
+                        minWidth: 180
+                      }
+                    }}
+                  >
+                    <MenuItem 
+                      onClick={() => handleStatusChange('Open')}
+                      disabled={problem.status === 'Open'}
+                      sx={{ borderRadius: 1 }}
+                    >
+                      <ListItemIcon sx={{ color: theme.palette.info.main }}>
+                        <AddCircleOutlineIcon fontSize="small" />
+                      </ListItemIcon>
+                      <ListItemText primary="Mark as Open" />
+                    </MenuItem>
+                    <MenuItem 
+                      onClick={() => handleStatusChange('Solved')}
+                      disabled={problem.status === 'Solved'}
+                      sx={{ borderRadius: 1 }}
+                    >
+                      <ListItemIcon sx={{ color: theme.palette.success.main }}>
+                        <DoneIcon fontSize="small" />
+                      </ListItemIcon>
+                      <ListItemText primary="Mark as Solved" />
+                    </MenuItem>
+                    <MenuItem 
+                      onClick={() => handleStatusChange('Closed')}
+                      disabled={problem.status === 'Closed'}
+                      sx={{ borderRadius: 1 }}
+                    >
+                      <ListItemIcon sx={{ color: theme.palette.error.main }}>
+                        <HighlightOffIcon fontSize="small" />
+                      </ListItemIcon>
+                      <ListItemText primary="Mark as Closed" />
+                    </MenuItem>
+                  </Menu>
+                </>
+              )}
+              
               {canAddSolution && (
                 <Button 
                   variant="contained"
