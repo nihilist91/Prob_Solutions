@@ -34,41 +34,24 @@ app.use(morgan('dev'));
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Routes
+// API Routes
 app.use('/api/users', userRoutes);
 app.use('/api/problems', problemRoutes);
 app.use('/api/solutions', solutionRoutes);
 app.use('/api/resources', resourceRoutes); // Add this line
 
-// Root route
-app.get('/', (req, res) => {
+// Serve static files from the React frontend app
+const frontendBuildPath = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendBuildPath));
+
+// API info route
+app.get('/api', (req, res) => {
   res.send('Problem Solutions API is running...');
 });
 
-// API routes are already defined above with proper prefixes
-
-// Fallback route - redirect non-API routes to the frontend
-app.use((req, res, next) => {
-  // Check if this is a non-API route
-  if (!req.path.startsWith('/api/') && !req.path.startsWith('/uploads/')) {
-    // Root path should show API info message instead of redirecting
-    if (req.path === '/') {
-      return res.send('Problem Solutions API is running...');
-    }
-    
-    // Only redirect if request is made directly to the API domain
-    // This prevents redirection loops
-    if (req.get('host').includes('api') || req.get('host').includes('backend')) {
-      const frontendURL = process.env.FRONTEND_URL || 'https://prob-solutions.onrender.com';
-      
-      // Extract the path, remove any accidental index.html
-      const path = req.originalUrl.replace(/\/index\.html$/, '');
-      
-      // Redirect to the frontend with the clean path
-      return res.redirect(302, `${frontendURL}${path}`);
-    }
-  }
-  next();
+// Serve React app for any other routes (must be after API routes)
+app.get('*', (req, res) => {
+  res.sendFile(path.join(frontendBuildPath, 'index.html'));
 });
 
 // Connect to MongoDB

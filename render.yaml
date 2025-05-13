@@ -1,16 +1,20 @@
 services:
-  # Backend API service
+  # Combined backend and frontend service
   - type: web
-    name: prob-solutions-api
+    name: prob-solutions
     runtime: node
-    buildCommand: cd backend && npm install && npm run build
-    startCommand: cd backend && npm start
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
     envVars:
       - key: NODE_ENV
         value: production
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
+        sync: false
+      - key: PORT
+        value: 10000
+      - key: VITE_IMGBB_API_KEY
         sync: false
   
   # Frontend static site
