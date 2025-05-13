@@ -21,6 +21,7 @@ app.use(cors({
     'https://prob-solutions-frontend.onrender.com',
     'https://prob-solutions.onrender.com',
     'https://prob-solutions-api.onrender.com',
+    'https://jade-axolotl-116e27.netlify.app',
     'http://localhost:3000'
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
