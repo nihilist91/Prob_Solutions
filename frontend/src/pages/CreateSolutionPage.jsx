@@ -21,6 +21,7 @@ import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined';
 import DescriptionIcon from '@mui/icons-material/Description';
 import PhotoIcon from '@mui/icons-material/Photo';
 import CloseIcon from '@mui/icons-material/Close';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 
 const CreateSolutionPage = () => {
   const { id } = useParams();
@@ -28,12 +29,15 @@ const CreateSolutionPage = () => {
   const [content, setContent] = useState('');
   const [images, setImages] = useState([]);
   const [imagesPreviews, setImagesPreviews] = useState([]);
+  const [imageUrls, setImageUrls] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
   const theme = useTheme();
+  const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
   
   // Get category icon
   const getCategoryIcon = (category) => {
@@ -111,6 +115,43 @@ const CreateSolutionPage = () => {
     URL.revokeObjectURL(newPreviews[index]); // Clean up memory
     newPreviews.splice(index, 1);
     setImagesPreviews(newPreviews);
+    
+    // Also remove from imageUrls if it exists
+    const newImageUrls = [...imageUrls];
+    if (newImageUrls[index]) {
+      newImageUrls.splice(index, 1);
+      setImageUrls(newImageUrls);
+    }
+  };
+  
+  const uploadImagesToImgBB = async () => {
+    setUploadingImages(true);
+    const uploadedUrls = [];
+    
+    try {
+      // Upload each image to ImgBB
+      for (const image of images) {
+        const formData = new FormData();
+        formData.append('image', image);
+        formData.append('key', IMGBB_API_KEY);
+        
+        const response = await axios.post('https://api.imgbb.com/1/upload', formData);
+        
+        if (response.data.success) {
+          uploadedUrls.push(response.data.data.url);
+        } else {
+          throw new Error('Failed to upload image to ImgBB');
+        }
+      }
+      
+      setImageUrls(uploadedUrls);
+      setUploadingImages(false);
+      return uploadedUrls;
+    } catch (err) {
+      setError('Failed to upload images: ' + (err.response?.data?.message || err.message));
+      setUploadingImages(false);
+      throw err;
+    }
   };
   
   const handleSubmit = async (e) => {
@@ -125,21 +166,18 @@ const CreateSolutionPage = () => {
     setError('');
     
     try {
-      // Create form data for multipart/form-data (for file uploads)
-      const formData = new FormData();
-      formData.append('content', content);
-      formData.append('problemId', id);
+      let urls = imageUrls;
       
-      // Append each image file
-      images.forEach(image => {
-        formData.append('images', image);
-      });
+      // Upload images to ImgBB if there are any images that haven't been uploaded yet
+      if (images.length > 0 && images.length !== imageUrls.length) {
+        urls = await uploadImagesToImgBB();
+      }
       
-      // Submit solution to the real API with multipart/form-data
-      await axios.post('/api/solutions', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+      // Submit solution with image URLs instead of files
+      await axios.post('/api/solutions', {
+        content: content,
+        problemId: id,
+        imageUrls: urls
       });
       
       setSuccess(true);
@@ -455,7 +493,7 @@ const CreateSolutionPage = () => {
               />
               
               <CardContent sx={{ p: 3 }}>
-                <Box component="form" onSubmit={handleSubmit} noValidate encType="multipart/form-data">
+                <Box component="form" onSubmit={handleSubmit} noValidate>
                   <TextField
                     required
                     fullWidth
@@ -529,6 +567,23 @@ const CreateSolutionPage = () => {
                             </Box>
                           ))}
                         </Stack>
+                        
+                        {/* Manual Upload Button */}
+                        {images.length > 0 && images.length !== imageUrls.length && (
+                          <Button
+                            variant="outlined"
+                            color="primary"
+                            onClick={uploadImagesToImgBB}
+                            startIcon={<CloudUploadIcon />}
+                            disabled={uploadingImages || submitting || success}
+                            sx={{ 
+                              mb: 2,
+                              borderRadius: 2,
+                            }}
+                          >
+                            {uploadingImages ? 'Uploading...' : 'Upload to Image Host'}
+                          </Button>
+                        )}
                       </Box>
                     )}
                     
@@ -542,7 +597,7 @@ const CreateSolutionPage = () => {
                         py: 1,
                         borderStyle: 'dashed'
                       }}
-                      disabled={submitting || success || images.length >= 5}
+                      disabled={submitting || success || images.length >= 5 || uploadingImages}
                     >
                       {images.length === 0 ? 'Upload Images' : 'Add More Images'}
                       <input
@@ -556,6 +611,7 @@ const CreateSolutionPage = () => {
                     
                     <FormHelperText sx={{ ml: 1.5 }}>
                       You can upload up to 5 images (max 5MB each). Supported formats: JPEG, PNG, GIF, WebP.
+                      Images will be hosted on ImgBB.
                     </FormHelperText>
                   </Box>
                   
@@ -566,7 +622,7 @@ const CreateSolutionPage = () => {
                       color="inherit"
                       startIcon={<CancelIcon />}
                       onClick={() => navigate(`/problems/${id}`)}
-                      disabled={submitting || success}
+                      disabled={submitting || success || uploadingImages}
                       sx={{ borderRadius: 2 }}
                     >
                       Cancel
@@ -575,7 +631,7 @@ const CreateSolutionPage = () => {
                       type="submit"
                       variant="contained"
                       startIcon={<SendIcon />}
-                      disabled={submitting || success}
+                      disabled={submitting || success || uploadingImages}
                       sx={{ 
                         borderRadius: 2,
                         px: 4,
