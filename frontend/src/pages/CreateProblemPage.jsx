@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Typography, Box, TextField, Button, Paper, Alert,
@@ -38,6 +38,13 @@ const CreateProblemPage = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
+  
+  // Check if API key is available
+  useEffect(() => {
+    if (!IMGBB_API_KEY) {
+      setError('Image upload is not configured properly. Please contact the administrator.');
+    }
+  }, [IMGBB_API_KEY]);
   
   const handleImageChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
@@ -91,6 +98,11 @@ const CreateProblemPage = () => {
   };
   
   const uploadImagesToImgBB = async () => {
+    if (!IMGBB_API_KEY) {
+      setError('Image upload is not configured properly. Please contact the administrator.');
+      return [];
+    }
+
     setUploadingImages(true);
     const uploadedUrls = [];
     

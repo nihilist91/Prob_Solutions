@@ -73,6 +73,13 @@ const CreateSolutionPage = () => {
     fetchProblem();
   }, [id]);
   
+  // Check if API key is available
+  useEffect(() => {
+    if (!IMGBB_API_KEY) {
+      setError('Image upload is not configured properly. Please contact the administrator.');
+    }
+  }, [IMGBB_API_KEY]);
+  
   const handleImageChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
     
@@ -125,6 +132,11 @@ const CreateSolutionPage = () => {
   };
   
   const uploadImagesToImgBB = async () => {
+    if (!IMGBB_API_KEY) {
+      setError('Image upload is not configured properly. Please contact the administrator.');
+      return [];
+    }
+
     setUploadingImages(true);
     const uploadedUrls = [];
     
