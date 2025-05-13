@@ -13,7 +13,7 @@ const resourceRoutes = require('./routes/resourceRoutes'); // Add this line
 
 // Initialize express app
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 10000;
 
 // Configure CORS with specific options
 app.use(cors({
@@ -21,7 +21,6 @@ app.use(cors({
     'https://prob-solutions-frontend.onrender.com',
     'https://prob-solutions.onrender.com',
     'https://prob-solutions-api.onrender.com',
-    'https://jade-axolotl-116e27.netlify.app',
     'http://localhost:3000'
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

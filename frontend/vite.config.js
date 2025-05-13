@@ -8,12 +8,12 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:5001', // Changed port to 5001
+        target: 'http://localhost:10000', // Updated port to 10000
         changeOrigin: true,
         secure: false
       },
       '/auth': { // Added proxy for /auth routes
-        target: 'http://localhost:5001', // Pointing to backend server
+        target: 'http://localhost:10000', // Updated port to 10000
         changeOrigin: true,
         secure: false
       }
