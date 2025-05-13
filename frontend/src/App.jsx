@@ -13,6 +13,7 @@ import ProblemListPage from './pages/ProblemListPage';
 import ProblemDetailPage from './pages/ProblemDetailPage';
 import CreateProblemPage from './pages/CreateProblemPage';
 import CreateSolutionPage from './pages/CreateSolutionPage';
+import EditProblemPage from './pages/EditProblemPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
@@ -74,6 +75,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <CreateProblemPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/problems/:id/edit" 
+            element={
+              <ProtectedRoute>
+                <EditProblemPage />
               </ProtectedRoute>
             } 
           />

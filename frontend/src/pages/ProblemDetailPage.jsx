@@ -179,7 +179,7 @@ const ProblemDetailPage = () => {
   });
   
   // Check if problem has images
-  const hasImages = problem.images && problem.images.length > 0;
+  const hasImages = (problem.images && problem.images.length > 0) || (problem.imageUrls && problem.imageUrls.length > 0);
 
   return (
     <>
@@ -310,7 +310,7 @@ const ProblemDetailPage = () => {
                       Attached Images
                     </Typography>
                     <Grid container spacing={2}>
-                      {problem.images.map((imageUrl, index) => (
+                      {problem.images && problem.images.map((imageUrl, index) => (
                         <Grid item xs={6} sm={4} md={3} key={index}>
                           <Box
                             sx={{
@@ -326,6 +326,36 @@ const ProblemDetailPage = () => {
                               }
                             }}
                             onClick={() => handleOpenImageDialog(imageUrl, problem.images, index)}
+                          >
+                            <img 
+                              src={imageUrl} 
+                              alt={`Problem Image ${index + 1}`} 
+                              style={{ 
+                                width: '100%', 
+                                height: '100%', 
+                                objectFit: 'cover' 
+                              }} 
+                            />
+                          </Box>
+                        </Grid>
+                      ))}
+                      
+                      {problem.imageUrls && problem.imageUrls.map((imageUrl, index) => (
+                        <Grid item xs={6} sm={4} md={3} key={`url-${index}`}>
+                          <Box
+                            sx={{
+                              height: 120,
+                              borderRadius: 2,
+                              overflow: 'hidden',
+                              cursor: 'pointer',
+                              border: `1px solid ${theme.palette.divider}`,
+                              '&:hover': {
+                                boxShadow: `0 4px 12px ${alpha(theme.palette.primary.main, 0.15)}`,
+                                transform: 'translateY(-2px)',
+                                transition: 'all 0.2s ease'
+                              }
+                            }}
+                            onClick={() => handleOpenImageDialog(imageUrl, problem.imageUrls, index)}
                           >
                             <img 
                               src={imageUrl} 
@@ -519,6 +549,45 @@ const ProblemDetailPage = () => {
                                           }
                                         }}
                                         onClick={() => handleOpenImageDialog(imageUrl, solution.attachments, imgIndex)}
+                                      >
+                                        <img 
+                                          src={imageUrl} 
+                                          alt={`Solution Image ${imgIndex + 1}`} 
+                                          style={{ 
+                                            width: '100%', 
+                                            height: '100%', 
+                                            objectFit: 'cover' 
+                                          }} 
+                                        />
+                                      </Box>
+                                    </Grid>
+                                  ))}
+                                </Grid>
+                              </Box>
+                            )}
+                            
+                            {/* Display solution image URLs if available */}
+                            {solution.imageUrls && solution.imageUrls.length > 0 && (
+                              <Box sx={{ mt: 3 }}>
+                                <Typography variant="subtitle2" fontWeight="600" gutterBottom>
+                                  <ImageIcon fontSize="small" sx={{ mr: 0.5, verticalAlign: 'middle' }} />
+                                  Attached Images:
+                                </Typography>
+                                <Grid container spacing={1}>
+                                  {solution.imageUrls.map((imageUrl, imgIndex) => (
+                                    <Grid item xs={4} sm={3} key={imgIndex}>
+                                      <Box
+                                        sx={{
+                                          height: 80,
+                                          borderRadius: 1.5,
+                                          overflow: 'hidden',
+                                          cursor: 'pointer',
+                                          border: `1px solid ${theme.palette.divider}`,
+                                          '&:hover': {
+                                            boxShadow: `0 4px 12px ${alpha(theme.palette.primary.main, 0.15)}`,
+                                          }
+                                        }}
+                                        onClick={() => handleOpenImageDialog(imageUrl, solution.imageUrls, imgIndex)}
                                       >
                                         <img 
                                           src={imageUrl} 

@@ -31,6 +31,10 @@ const SolutionSchema = new mongoose.Schema({
   attachments: [{
     type: String
   }],
+  imageUrls: [{
+    type: String, // Store image URLs from external services
+    trim: true
+  }],
   createdAt: {
     type: Date,
     default: Date.now

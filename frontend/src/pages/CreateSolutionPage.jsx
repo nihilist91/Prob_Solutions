@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Typography, Box, TextField, Button, Paper, Alert, Chip,
@@ -38,6 +38,8 @@ const CreateSolutionPage = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
+  const [isDragging, setIsDragging] = useState(false);
+  const dropZoneRef = useRef(null);
   
   // Get category icon
   const getCategoryIcon = (category) => {
@@ -225,6 +227,58 @@ const CreateSolutionPage = () => {
     } catch (err) {
       setError('Failed to submit solution: ' + (err.response?.data?.message || err.message));
       setSubmitting(false);
+    }
+  };
+  
+  // Drag and drop handlers
+  const handleDragEnter = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+  
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.target === dropZoneRef.current) {
+      setIsDragging(false);
+    }
+  };
+  
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+  
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    
+    if (submitting || success || images.length >= 5 || uploadingImages) {
+      return;
+    }
+    
+    const droppedFiles = Array.from(e.dataTransfer.files);
+    
+    // Check file size and type
+    const invalidFiles = droppedFiles.filter(file => {
+      const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
+      const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB limit
+      return !isValidType || !isValidSize;
+    });
+    
+    if (invalidFiles.length > 0) {
+      setError('Some files were not added. Please only upload images smaller than 5MB.');
+      const validFiles = droppedFiles.filter(file => {
+        const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
+        const isValidSize = file.size <= 5 * 1024 * 1024;
+        return isValidType && isValidSize;
+      });
+      addValidFiles(validFiles);
+    } else {
+      addValidFiles(droppedFiles);
     }
   };
   
@@ -552,14 +606,84 @@ const CreateSolutionPage = () => {
                   />
                   
                   {/* Image Upload Section */}
-                  <Box sx={{ mt: 3, mb: 3 }}>
+                  <Box 
+                    ref={dropZoneRef}
+                    sx={{ 
+                      mt: 3, 
+                      mb: 3, 
+                      p: 2, 
+                      borderRadius: 2, 
+                      border: `1px dashed ${isDragging ? theme.palette.primary.main : theme.palette.divider}`,
+                      backgroundColor: isDragging ? alpha(theme.palette.primary.light, 0.1) : 'transparent',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onDragEnter={handleDragEnter}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
                     <Typography variant="subtitle1" fontWeight="500" gutterBottom sx={{ ml: 0.5, mb: 2 }}>
                       Add Images (Optional)
                     </Typography>
                     
-                    {/* Image Previews */}
+                    {/* Drag & Drop Prompt */}
+                    {images.length === 0 && !isDragging && (
+                      <Box 
+                        onClick={() => document.getElementById('create-solution-image-upload').click()}
+                        sx={{ 
+                          display: 'flex', 
+                          flexDirection: 'column', 
+                          alignItems: 'center', 
+                          justifyContent: 'center',
+                          p: 3,
+                          mb: 2,
+                          borderRadius: 2,
+                          backgroundColor: alpha(theme.palette.background.default, 0.6),
+                          border: `1px dashed ${theme.palette.divider}`,
+                          cursor: 'pointer',
+                          '&:hover': {
+                            backgroundColor: alpha(theme.palette.primary.light, 0.05),
+                            borderColor: theme.palette.primary.light
+                          }
+                        }}
+                      >
+                        <PhotoIcon sx={{ fontSize: 40, color: 'text.secondary', mb: 1 }} />
+                        <Typography variant="body1" color="text.secondary" align="center">
+                          Drag and drop images here
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
+                          or
+                        </Typography>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          sx={{ 
+                            mt: 1,
+                            borderRadius: 2, 
+                            borderStyle: 'dashed'
+                          }}
+                        >
+                          Browse Files
+                        </Button>
+                      </Box>
+                    )}
+                    
+                    {/* Hidden file input that's triggered by clicking the drop area */}
+                    <input
+                      id="create-solution-image-upload"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={handleImageChange}
+                    />
+                    
+                    {/* Image Previews - Moved here to ensure visibility */}
                     {imagesPreviews.length > 0 && (
-                      <Box sx={{ mb: 3 }}>
+                      <Box sx={{ mt: 3, mb: 3 }}>
+                        <Typography variant="subtitle2" sx={{ mb: 2 }}>
+                          Selected Images:
+                        </Typography>
                         <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
                           {imagesPreviews.map((preview, index) => (
                             <Box 
@@ -622,27 +746,29 @@ const CreateSolutionPage = () => {
                       </Box>
                     )}
                     
-                    {/* Upload Button */}
-                    <Button
-                      variant="outlined"
-                      component="label"
-                      startIcon={<PhotoIcon />}
-                      sx={{ 
-                        borderRadius: 2, 
-                        py: 1,
-                        borderStyle: 'dashed'
-                      }}
-                      disabled={submitting || success || images.length >= 5 || uploadingImages}
-                    >
-                      {images.length === 0 ? 'Upload Images' : 'Add More Images'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        hidden
-                        onChange={handleImageChange}
-                      />
-                    </Button>
+                    {/* Only show this button when images exist or drag area is not shown */}
+                    {(images.length > 0 || isDragging) && (
+                      <Button
+                        variant="outlined"
+                        component="label"
+                        startIcon={<PhotoIcon />}
+                        sx={{ 
+                          borderRadius: 2, 
+                          py: 1,
+                          borderStyle: 'dashed'
+                        }}
+                        disabled={submitting || success || images.length >= 5 || uploadingImages}
+                      >
+                        {images.length === 0 ? 'Upload Images' : 'Add More Images'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          hidden
+                          onChange={handleImageChange}
+                        />
+                      </Button>
+                    )}
                     
                     <FormHelperText sx={{ ml: 1.5 }}>
                       You can upload up to 5 images (max 5MB each). Supported formats: JPEG, PNG, GIF, WebP.

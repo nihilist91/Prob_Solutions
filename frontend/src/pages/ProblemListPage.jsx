@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Typography, Box, Button, Grid, Card, CardContent, 
@@ -30,6 +30,7 @@ const ProblemListPage = () => {
   const [category, setCategory] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   
   const theme = useTheme();
   const navigate = useNavigate();
@@ -66,12 +67,28 @@ const ProblemListPage = () => {
     }
   };
   
+  // Debounce search term to prevent too many API calls
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500); // 500ms delay
+    
+    return () => {
+      clearTimeout(timerId);
+    };
+  }, [searchTerm]);
+  
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchTerm, category, status]);
+  
   useEffect(() => {
     // Real API call to fetch problems
     const fetchProblems = async () => {
       try {
         setLoading(true);
-        const response = await axios.get(`/api/problems?page=${page}&limit=9${category ? `&category=${category}` : ''}${status ? `&status=${status}` : ''}${searchTerm ? `&search=${searchTerm}` : ''}`);
+        const response = await axios.get(`/api/problems?page=${page}&limit=9${category ? `&category=${category}` : ''}${status ? `&status=${status}` : ''}${debouncedSearchTerm ? `&search=${debouncedSearchTerm}` : ''}`);
         setProblems(response.data.problems);
         setTotalPages(response.data.totalPages);
         setLoading(false);
@@ -82,15 +99,21 @@ const ProblemListPage = () => {
     };
     
     fetchProblems();
-  }, [page, category, status, searchTerm]);
+  }, [page, category, status, debouncedSearchTerm]);
   
   const handlePageChange = (event, value) => {
     setPage(value);
   };
   
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
+    // Don't set page to 1 here, it will happen when debouncedSearchTerm changes
+  };
+  
   const handleSearch = (e) => {
     e.preventDefault();
-    setPage(1); // Reset to first page on new search
+    // Force immediate search without waiting for debounce
+    setDebouncedSearchTerm(searchTerm);
   };
   
   const handleCategoryChange = (e) => {
@@ -190,7 +213,7 @@ const ProblemListPage = () => {
             <InputBase
               placeholder="Search problems..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={handleSearchChange}
               sx={{ flex: 1 }}
             />
             <IconButton type="submit">

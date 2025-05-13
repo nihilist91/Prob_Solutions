@@ -4,6 +4,7 @@ import {
   CardActions, useTheme, alpha, Divider, CardMedia
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext'; // Import useAuth hook
 
 // Icons
 import SearchIcon from '@mui/icons-material/Search';
@@ -16,6 +17,7 @@ import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
 
 const HomePage = () => {
   const theme = useTheme();
+  const { isAuthenticated } = useAuth(); // Get authentication status
   
   const features = [
     {
@@ -124,28 +126,31 @@ const HomePage = () => {
                     Browse Problems
                   </Button>
                   
-                  <Button 
-                    variant="outlined"
-                    size="large"
-                    component={RouterLink} 
-                    to="/register"
-                    sx={{ 
-                      py: 1.5, 
-                      px: 4, 
-                      fontWeight: 600,
-                      borderRadius: 2,
-                      textTransform: 'none',
-                      fontSize: '1rem',
-                      borderColor: '#ffffff',
-                      color: '#ffffff',
-                      '&:hover': {
+                  {/* Only show Join Now button if user is not authenticated */}
+                  {!isAuthenticated && (
+                    <Button 
+                      variant="outlined"
+                      size="large"
+                      component={RouterLink} 
+                      to="/register"
+                      sx={{ 
+                        py: 1.5, 
+                        px: 4, 
+                        fontWeight: 600,
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontSize: '1rem',
                         borderColor: '#ffffff',
-                        bgcolor: alpha('#ffffff', 0.1),
-                      }
-                    }}
-                  >
-                    Join Now
-                  </Button>
+                        color: '#ffffff',
+                        '&:hover': {
+                          borderColor: '#ffffff',
+                          bgcolor: alpha('#ffffff', 0.1),
+                        }
+                      }}
+                    >
+                      Join Now
+                    </Button>
+                  )}
                 </Box>
               </Box>
             </Grid>
@@ -387,23 +392,44 @@ const HomePage = () => {
           </Grid>
           
           <Box sx={{ textAlign: 'center', mt: 8 }}>
-            <Button 
-              variant="contained"
-              size="large"
-              component={RouterLink}
-              to="/register"
-              endIcon={<ArrowForwardIcon />}
-              sx={{ 
-                py: 1.5,
-                px: 4,
-                borderRadius: 2,
-                fontWeight: 600,
-                textTransform: 'none',
-                fontSize: '1rem'
-              }}
-            >
-              Get Started Now
-            </Button>
+            {/* Only show Get Started Now button if user is not authenticated */}
+            {!isAuthenticated ? (
+              <Button 
+                variant="contained"
+                size="large"
+                component={RouterLink}
+                to="/register"
+                endIcon={<ArrowForwardIcon />}
+                sx={{ 
+                  py: 1.5,
+                  px: 4,
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: '1rem'
+                }}
+              >
+                Get Started Now
+              </Button>
+            ) : (
+              <Button 
+                variant="contained"
+                size="large"
+                component={RouterLink}
+                to="/problems/create"
+                endIcon={<ArrowForwardIcon />}
+                sx={{ 
+                  py: 1.5,
+                  px: 4,
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: '1rem'
+                }}
+              >
+                Submit a Problem
+              </Button>
+            )}
           </Box>
         </Container>
       </Box>

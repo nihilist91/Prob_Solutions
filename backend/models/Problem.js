@@ -16,6 +16,10 @@ const ProblemSchema = new mongoose.Schema({
     type: String, // Store image paths
     trim: true
   }],
+  imageUrls: [{
+    type: String, // Store image URLs from external services
+    trim: true
+  }],
   category: {
     type: String,
     required: [true, 'Please select a category'],

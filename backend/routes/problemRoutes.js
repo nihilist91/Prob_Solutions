@@ -48,7 +48,11 @@ router.get('/', async (req, res) => {
     
     // Add search filter if provided
     if (search) {
-      query.$text = { $search: search };
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { description: { $regex: search, $options: 'i' } },
+        { tags: { $in: [new RegExp(search, 'i')] } }
+      ];
     }
     
     // Execute query with pagination
@@ -106,7 +110,7 @@ router.get('/:id', async (req, res) => {
 // @access  Private
 router.post('/', auth, upload.array('images', 5), async (req, res) => {
   try {
-    const { title, description, category, tags } = req.body;
+    const { title, description, category, tags, imageUrls } = req.body;
     
     // Handle uploaded images
     const images = [];
@@ -118,12 +122,30 @@ router.post('/', auth, upload.array('images', 5), async (req, res) => {
       });
     }
     
+    // Parse imageUrls if provided
+    let parsedImageUrls = [];
+    if (imageUrls) {
+      // If imageUrls is a string (JSON array), parse it
+      if (typeof imageUrls === 'string') {
+        try {
+          parsedImageUrls = JSON.parse(imageUrls);
+        } catch (e) {
+          // If it's not valid JSON but a single URL, add it as a string
+          parsedImageUrls = [imageUrls];
+        }
+      } else if (Array.isArray(imageUrls)) {
+        // If it's already an array, use it directly
+        parsedImageUrls = imageUrls;
+      }
+    }
+    
     const problem = new Problem({
       title,
       description,
       category,
       tags: tags || [],
       images, // Add images array
+      imageUrls: parsedImageUrls,
       user: req.user._id
     });
     
@@ -159,7 +181,7 @@ router.put('/:id', auth, upload.array('images', 5), async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to update this problem' });
     }
     
-    const { title, description, category, tags, status } = req.body;
+    const { title, description, category, tags, status, imageUrls } = req.body;
     
     // Handle uploaded images
     if (req.files && req.files.length > 0) {
@@ -171,6 +193,32 @@ router.put('/:id', auth, upload.array('images', 5), async (req, res) => {
       } else {
         // Otherwise, append new images to existing ones
         problem.images = [...problem.images, ...newImages];
+      }
+    }
+    
+    // Handle imageUrls from external sources (ImgBB)
+    if (imageUrls) {
+      let parsedImageUrls = [];
+      
+      // If imageUrls is a string (JSON array), parse it
+      if (typeof imageUrls === 'string') {
+        try {
+          parsedImageUrls = JSON.parse(imageUrls);
+        } catch (e) {
+          // If it's not valid JSON but a single URL, add it as a string
+          parsedImageUrls = [imageUrls];
+        }
+      } else if (Array.isArray(imageUrls)) {
+        // If it's already an array, use it directly
+        parsedImageUrls = imageUrls;
+      }
+      
+      // If keepExistingImages is not set to true, replace all imageUrls
+      if (req.body.keepExistingImages !== 'true') {
+        problem.imageUrls = parsedImageUrls;
+      } else {
+        // Otherwise, append new imageUrls to existing ones
+        problem.imageUrls = [...(problem.imageUrls || []), ...parsedImageUrls];
       }
     }
     

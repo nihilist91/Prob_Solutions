@@ -82,7 +82,7 @@ router.get('/:id', async (req, res) => {
 // @access  Private
 router.post('/', auth, upload.array('images', 5), async (req, res) => {
   try {
-    const { content, problemId } = req.body;
+    const { content, problemId, imageUrls } = req.body;
     
     // Check if problem exists
     const problem = await Problem.findById(problemId);
@@ -100,11 +100,28 @@ router.post('/', auth, upload.array('images', 5), async (req, res) => {
       });
     }
     
+    let parsedImageUrls = [];
+    if (imageUrls) {
+      // If imageUrls is a string (JSON array), parse it
+      if (typeof imageUrls === 'string') {
+        try {
+          parsedImageUrls = JSON.parse(imageUrls);
+        } catch (e) {
+          // If it's not valid JSON but a single URL, add it as a string
+          parsedImageUrls = [imageUrls];
+        }
+      } else if (Array.isArray(imageUrls)) {
+        // If it's already an array, use it directly
+        parsedImageUrls = imageUrls;
+      }
+    }
+    
     const solution = new Solution({
       content,
       problem: problemId,
       user: req.user._id,
-      attachments
+      attachments,
+      imageUrls: parsedImageUrls
     });
     
     await solution.save();
