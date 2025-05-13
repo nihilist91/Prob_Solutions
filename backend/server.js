@@ -45,6 +45,24 @@ app.get('/', (req, res) => {
   res.send('Problem Solutions API is running...');
 });
 
+// API routes are already defined above with proper prefixes
+
+// Fallback route - redirect non-API routes to the frontend
+app.use((req, res, next) => {
+  // If this is not an API route and not a static file
+  if (!req.path.startsWith('/api/') && !req.path.startsWith('/uploads/')) {
+    // If this is a request to the domain root
+    if (req.path === '/') {
+      return res.send('Problem Solutions API is running...');
+    }
+    
+    // For all other routes, redirect to the frontend
+    const frontendURL = process.env.FRONTEND_URL || 'https://prob-solutions.onrender.com';
+    return res.redirect(frontendURL + req.path);
+  }
+  next();
+});
+
 // Connect to MongoDB
 mongoose
   .connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/problem-solutions', {

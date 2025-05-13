@@ -23,6 +23,15 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+      - type: rewrite
+        source: /profile
+        destination: /index.html
+      - type: rewrite
+        source: /problems/*
+        destination: /index.html
+      - type: rewrite
+        source: /solutions/*
+        destination: /index.html
     envVars:
       - key: VITE_API_URL
         value: https://prob-solutions.onrender.com
