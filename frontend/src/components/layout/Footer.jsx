@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Container, Typography, Link, Grid, Divider, useTheme, alpha, IconButton } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 
 // Icons
 import GitHubIcon from '@mui/icons-material/GitHub';
@@ -9,16 +10,25 @@ import TwitterIcon from '@mui/icons-material/Twitter';
 
 const Footer = () => {
   const theme = useTheme();
+  const { isAuthenticated } = useAuth();
   
   const year = new Date().getFullYear();
   
-  const footerLinks = [
+  // Basic links for all users
+  const basicLinks = [
     { title: 'Home', path: '/' },
     { title: 'Problems', path: '/problems' },
     { title: 'Resources', path: '/resources' },
+  ];
+  
+  // Auth links for non-authenticated users
+  const authLinks = [
     { title: 'Login', path: '/login' },
     { title: 'Register', path: '/register' },
   ];
+  
+  // Get final links based on authentication status
+  const footerLinks = isAuthenticated ? basicLinks : [...basicLinks, ...authLinks];
 
   return (
     <Box 
