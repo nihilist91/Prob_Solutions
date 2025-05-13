@@ -109,17 +109,27 @@ const CreateProblemPage = () => {
     try {
       // Upload each image to ImgBB
       for (const image of images) {
-        const formData = new FormData();
-        formData.append('image', image);
+        // Convert the image File to base64
+        const base64Image = await convertToBase64(image);
+        const base64Data = base64Image.split(',')[1]; // Remove the data:image/xxx;base64, part
         
-        const response = await axios.post(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, formData, {
+        // Using pure fetch API instead of axios
+        const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+          method: 'POST',
           headers: {
-            'Content-Type': 'multipart/form-data',
-          }
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: `image=${encodeURIComponent(base64Data)}`,
         });
         
-        if (response.data.success) {
-          uploadedUrls.push(response.data.data.url);
+        if (!response.ok) {
+          throw new Error(`ImgBB API responded with ${response.status}: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          uploadedUrls.push(data.data.url);
         } else {
           throw new Error('Failed to upload image to ImgBB');
         }
@@ -129,10 +139,20 @@ const CreateProblemPage = () => {
       setUploadingImages(false);
       return uploadedUrls;
     } catch (err) {
-      setError('Failed to upload images: ' + (err.response?.data?.message || err.message));
+      setError('Failed to upload images: ' + err.message);
       setUploadingImages(false);
       throw err;
     }
+  };
+  
+  // Helper function to convert File to base64
+  const convertToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) => reject(error);
+    });
   };
   
   const handleSubmit = async (e) => {
