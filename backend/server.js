@@ -15,8 +15,19 @@ const resourceRoutes = require('./routes/resourceRoutes'); // Add this line
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
+// Configure CORS with specific options
+app.use(cors({
+  origin: [
+    'https://prob-solutions-frontend.onrender.com',
+    'https://prob-solutions.onrender.com',
+    'https://prob-solutions-api.onrender.com',
+    'http://localhost:3000'
+  ],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+}));
+
 app.use(express.json());
 app.use(morgan('dev'));
 

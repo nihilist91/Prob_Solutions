@@ -25,6 +25,6 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://prob-solutions-api.onrender.com
+        value: https://prob-solutions.onrender.com
       - key: VITE_IMGBB_API_KEY
         sync: false 
