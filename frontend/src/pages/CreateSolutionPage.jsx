@@ -133,9 +133,12 @@ const CreateSolutionPage = () => {
       for (const image of images) {
         const formData = new FormData();
         formData.append('image', image);
-        formData.append('key', IMGBB_API_KEY);
         
-        const response = await axios.post('https://api.imgbb.com/1/upload', formData);
+        const response = await axios.post(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          }
+        });
         
         if (response.data.success) {
           uploadedUrls.push(response.data.data.url);
