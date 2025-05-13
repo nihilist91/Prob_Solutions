@@ -1,6 +1,6 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Box, Container } from '@mui/material';
+import { Box, CssBaseline } from '@mui/material';
 import { useAuth } from './contexts/AuthContext';
 
 // Layout Components
@@ -48,9 +48,23 @@ const AdminRoute = ({ children }) => {
 
 function App() {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      minHeight: '100vh',
+      bgcolor: (theme) => theme.palette.mode === 'light' ? '#f9fafc' : '#121212'
+    }}>
+      <CssBaseline />
       <Header />
-      <Container component="main" sx={{ flexGrow: 1, py: 4 }}>
+      <Box 
+        component="main" 
+        sx={{ 
+          flexGrow: 1, 
+          width: '100%',
+          pb: { xs: 8, sm: 10 },
+          pt: { xs: 2, sm: 3 }
+        }}
+      >
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/problems" element={<ProblemListPage />} />
@@ -92,7 +106,7 @@ function App() {
           />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </Container>
+      </Box>
       <Footer />
     </Box>
   );

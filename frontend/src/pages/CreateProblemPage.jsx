@@ -2,9 +2,23 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Typography, Box, TextField, Button, Paper, Alert,
-  MenuItem, Select, FormControl, InputLabel, FormHelperText 
+  MenuItem, Select, FormControl, InputLabel, FormHelperText,
+  Container, Grid, useTheme, alpha, Chip, Card, CardContent,
+  InputAdornment, IconButton, Stack, Badge
 } from '@mui/material';
 import axios from 'axios';
+
+// Icons
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import TitleIcon from '@mui/icons-material/Title';
+import DescriptionIcon from '@mui/icons-material/Description';
+import CategoryIcon from '@mui/icons-material/Category';
+import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import SaveIcon from '@mui/icons-material/Save';
+import CancelIcon from '@mui/icons-material/Cancel';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import PhotoIcon from '@mui/icons-material/Photo';
+import CloseIcon from '@mui/icons-material/Close';
 
 const CATEGORIES = ['Technology', 'Science', 'Mathematics', 'Programming', 'Business', 'Other'];
 
@@ -13,10 +27,57 @@ const CreateProblemPage = () => {
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [tags, setTags] = useState('');
+  const [images, setImages] = useState([]);
+  const [imagesPreviews, setImagesPreviews] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
+  const theme = useTheme();
+  
+  const handleImageChange = (e) => {
+    const selectedFiles = Array.from(e.target.files);
+    
+    // Check file size and type
+    const invalidFiles = selectedFiles.filter(file => {
+      const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
+      const isValidSize = file.size <= 5 * 1024 * 1024; // 5MB limit
+      return !isValidType || !isValidSize;
+    });
+    
+    if (invalidFiles.length > 0) {
+      setError('Some files were not added. Please only upload images smaller than 5MB.');
+      const validFiles = selectedFiles.filter(file => {
+        const isValidType = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type);
+        const isValidSize = file.size <= 5 * 1024 * 1024;
+        return isValidType && isValidSize;
+      });
+      addValidFiles(validFiles);
+    } else {
+      addValidFiles(selectedFiles);
+    }
+  };
+  
+  const addValidFiles = (validFiles) => {
+    // Limit to max 5 images total
+    const newFiles = [...images, ...validFiles].slice(0, 5);
+    setImages(newFiles);
+    
+    // Generate previews
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+    setImagesPreviews(newPreviews);
+  };
+  
+  const removeImage = (index) => {
+    const newImages = [...images];
+    newImages.splice(index, 1);
+    setImages(newImages);
+    
+    const newPreviews = [...imagesPreviews];
+    URL.revokeObjectURL(newPreviews[index]); // Clean up memory
+    newPreviews.splice(index, 1);
+    setImagesPreviews(newPreviews);
+  };
   
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,12 +96,25 @@ const CreateProblemPage = () => {
         .map(tag => tag.trim())
         .filter(tag => tag.length > 0);
       
-      // Submit to the real API
-      const response = await axios.post('/api/problems', { 
-        title, 
-        description, 
-        category,
-        tags: tagsArray
+      // Create form data for multipart/form-data (for file uploads)
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('category', category);
+      
+      // Append tags as JSON string
+      formData.append('tags', JSON.stringify(tagsArray));
+      
+      // Append each image file
+      images.forEach(image => {
+        formData.append('images', image);
+      });
+      
+      // Submit to the API with correct content type for file uploads
+      const response = await axios.post('/api/problems', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       });
       
       setSuccess(true);
@@ -57,91 +131,315 @@ const CreateProblemPage = () => {
   };
   
   return (
-    <Box>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Create a New Problem
-      </Typography>
+    <>
+      {/* Hero Section */}
+      <Box 
+        sx={{ 
+          bgcolor: theme.palette.primary.main,
+          color: '#ffffff',
+          py: { xs: 4, md: 5 },
+          mb: 5,
+          borderRadius: { xs: 0, sm: '0 0 24px 24px' },
+          boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.25)}`,
+          position: 'relative',
+          overflow: 'hidden',
+          backgroundImage: `linear-gradient(135deg, ${alpha(theme.palette.primary.dark, 0.95)} 0%, ${alpha(theme.palette.primary.main, 0.85)} 100%)`,
+        }}
+      >
+        <Container maxWidth="lg">
+          <Button
+            startIcon={<ArrowBackIcon />}
+            sx={{
+              color: '#ffffff',
+              mb: 2,
+              '&:hover': {
+                bgcolor: alpha('#ffffff', 0.1),
+              }
+            }}
+            onClick={() => navigate('/problems')}
+          >
+            Back to Problems
+          </Button>
+          
+          <Grid container spacing={2} alignItems="center">
+            <Grid item xs={12}>
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                <HelpOutlineIcon sx={{ mr: 1.5, fontSize: '2.2rem' }} />
+                <Typography 
+                  variant="h4" 
+                  component="h1" 
+                  fontWeight="bold"
+                >
+                  Create a New Problem
+                </Typography>
+              </Box>
+              <Typography variant="h6" sx={{ fontWeight: 400, opacity: 0.9, ml: 0.5 }}>
+                Share your technical challenge with our community to get solutions
+              </Typography>
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
       
-      {error && <Alert severity="error" sx={{ my: 2 }}>{error}</Alert>}
-      {success && <Alert severity="success" sx={{ my: 2 }}>Problem created successfully!</Alert>}
-      
-      <Paper elevation={3} sx={{ p: 4 }}>
-        <Box component="form" onSubmit={handleSubmit} noValidate>
-          <TextField
-            margin="normal"
-            required
-            fullWidth
-            id="title"
-            label="Problem Title"
-            name="title"
-            autoFocus
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            disabled={loading || success}
-          />
-          
-          <FormControl fullWidth margin="normal" required>
-            <InputLabel id="category-label">Category</InputLabel>
-            <Select
-              labelId="category-label"
-              id="category"
-              value={category}
-              label="Category"
-              onChange={(e) => setCategory(e.target.value)}
-              disabled={loading || success}
-            >
-              {CATEGORIES.map(cat => (
-                <MenuItem key={cat} value={cat}>{cat}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          
-          <TextField
-            margin="normal"
-            fullWidth
-            id="tags"
-            label="Tags (comma-separated)"
-            name="tags"
-            value={tags}
-            onChange={(e) => setTags(e.target.value)}
-            disabled={loading || success}
-            helperText="Optional: Add relevant tags separated by commas (e.g. algorithm, optimization, frontend)"
-          />
-          
-          <TextField
-            margin="normal"
-            required
-            fullWidth
-            id="description"
-            label="Problem Description"
-            name="description"
-            multiline
-            rows={6}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            disabled={loading || success}
-          />
-          
-          <Box sx={{ mt: 3, display: 'flex', justifyContent: 'space-between' }}>
-            <Button
-              type="button"
-              variant="outlined"
-              onClick={() => navigate('/problems')}
-              disabled={loading || success}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={loading || success}
-            >
-              {loading ? 'Creating...' : 'Create Problem'}
-            </Button>
+      <Container maxWidth="lg">
+        {error && (
+          <Alert 
+            severity="error" 
+            sx={{ 
+              mb: 4, 
+              borderRadius: 2,
+              '& .MuiAlert-message': { fontWeight: 500 } 
+            }}
+          >
+            {error}
+          </Alert>
+        )}
+        
+        {success && (
+          <Alert 
+            severity="success" 
+            sx={{ 
+              mb: 4, 
+              borderRadius: 2,
+              '& .MuiAlert-message': { fontWeight: 500 } 
+            }}
+          >
+            Problem created successfully! Redirecting...
+          </Alert>
+        )}
+        
+        <Card 
+          elevation={1} 
+          sx={{ 
+            borderRadius: 3,
+            overflow: 'hidden',
+            boxShadow: `0 2px 12px ${alpha(theme.palette.common.black, 0.08)}`
+          }}
+        >
+          <Box 
+            sx={{ 
+              bgcolor: alpha(theme.palette.primary.light, 0.05),
+              p: 2,
+              borderBottom: `1px solid ${theme.palette.divider}`
+            }}
+          >
+            <Typography variant="h6" fontWeight="600" color="text.primary">
+              Problem Details
+            </Typography>
           </Box>
-        </Box>
-      </Paper>
-    </Box>
+          
+          <CardContent sx={{ p: 3 }}>
+            <Box component="form" onSubmit={handleSubmit} noValidate encType="multipart/form-data">
+              <Grid container spacing={3}>
+                <Grid item xs={12}>
+                  <TextField
+                    required
+                    fullWidth
+                    id="title"
+                    label="Problem Title"
+                    name="title"
+                    autoFocus
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    disabled={loading || success}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <TitleIcon color="action" />
+                        </InputAdornment>
+                      ),
+                      sx: { borderRadius: 2, py: 0.5 }
+                    }}
+                    helperText="A clear, concise title for your problem"
+                  />
+                </Grid>
+                
+                <Grid item xs={12} md={6}>
+                  <FormControl fullWidth required>
+                    <InputLabel id="category-label">Category</InputLabel>
+                    <Select
+                      labelId="category-label"
+                      id="category"
+                      value={category}
+                      label="Category"
+                      onChange={(e) => setCategory(e.target.value)}
+                      disabled={loading || success}
+                      startAdornment={
+                        <InputAdornment position="start">
+                          <CategoryIcon color="action" />
+                        </InputAdornment>
+                      }
+                      sx={{ borderRadius: 2 }}
+                    >
+                      {CATEGORIES.map(cat => (
+                        <MenuItem key={cat} value={cat}>{cat}</MenuItem>
+                      ))}
+                    </Select>
+                    <FormHelperText>Select the most relevant category</FormHelperText>
+                  </FormControl>
+                </Grid>
+                
+                <Grid item xs={12} md={6}>
+                  <TextField
+                    fullWidth
+                    id="tags"
+                    label="Tags (comma-separated)"
+                    name="tags"
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    disabled={loading || success}
+                    InputProps={{
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LocalOfferIcon color="action" />
+                        </InputAdornment>
+                      ),
+                      sx: { borderRadius: 2, py: 0.5 }
+                    }}
+                    helperText="Optional: Add relevant tags separated by commas (e.g. algorithm, optimization, frontend)"
+                  />
+                </Grid>
+                
+                <Grid item xs={12}>
+                  <TextField
+                    required
+                    fullWidth
+                    id="description"
+                    label="Problem Description"
+                    name="description"
+                    multiline
+                    rows={8}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    disabled={loading || success}
+                    InputProps={{
+                      startAdornment: description.length === 0 ? (
+                        <InputAdornment position="start" sx={{ alignSelf: 'flex-start', mt: 1.5, ml: 0.5, mr: 1 }}>
+                          <DescriptionIcon color="action" />
+                        </InputAdornment>
+                      ) : null,
+                      sx: { borderRadius: 2 }
+                    }}
+                    helperText="Describe your problem in detail. Include all relevant information, what you've tried, and what you're trying to achieve."
+                  />
+                </Grid>
+                
+                {/* Image Upload Section */}
+                <Grid item xs={12}>
+                  <Typography variant="subtitle1" fontWeight="500" gutterBottom sx={{ ml: 0.5, mb: 2 }}>
+                    Add Images (Optional)
+                  </Typography>
+                  
+                  {/* Image Previews */}
+                  {imagesPreviews.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                      <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
+                        {imagesPreviews.map((preview, index) => (
+                          <Box 
+                            key={index} 
+                            sx={{ 
+                              position: 'relative',
+                              width: 100,
+                              height: 100,
+                              mb: 2
+                            }}
+                          >
+                            <img 
+                              src={preview} 
+                              alt={`Preview ${index + 1}`} 
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                borderRadius: 8,
+                                border: `1px solid ${theme.palette.divider}`
+                              }}
+                            />
+                            <IconButton
+                              size="small"
+                              onClick={() => removeImage(index)}
+                              sx={{
+                                position: 'absolute',
+                                top: -10,
+                                right: -10,
+                                bgcolor: theme.palette.background.paper,
+                                boxShadow: 1,
+                                '&:hover': {
+                                  bgcolor: theme.palette.error.light,
+                                  color: theme.palette.error.contrastText
+                                }
+                              }}
+                            >
+                              <CloseIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        ))}
+                      </Stack>
+                    </Box>
+                  )}
+                  
+                  {/* Upload Button */}
+                  <Button
+                    variant="outlined"
+                    component="label"
+                    startIcon={<PhotoIcon />}
+                    sx={{ 
+                      borderRadius: 2, 
+                      py: 1,
+                      borderStyle: 'dashed'
+                    }}
+                    disabled={loading || success || images.length >= 5}
+                  >
+                    {images.length === 0 ? 'Upload Images' : 'Add More Images'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={handleImageChange}
+                    />
+                  </Button>
+                  
+                  <FormHelperText sx={{ ml: 1.5 }}>
+                    You can upload up to 5 images (max 5MB each). Supported formats: JPEG, PNG, GIF, WebP.
+                  </FormHelperText>
+                </Grid>
+                
+                <Grid item xs={12}>
+                  <Box sx={{ mt: 2, display: 'flex', justifyContent: 'space-between' }}>
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      color="inherit"
+                      onClick={() => navigate('/problems')}
+                      disabled={loading || success}
+                      startIcon={<CancelIcon />}
+                      sx={{ borderRadius: 2 }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      disabled={loading || success}
+                      startIcon={<SaveIcon />}
+                      sx={{ 
+                        borderRadius: 2,
+                        px: 4,
+                        fontWeight: 600,
+                        boxShadow: `0 4px 12px ${alpha(theme.palette.primary.main, 0.35)}`
+                      }}
+                    >
+                      {loading ? 'Creating...' : 'Create Problem'}
+                    </Button>
+                  </Box>
+                </Grid>
+              </Grid>
+            </Box>
+          </CardContent>
+        </Card>
+      </Container>
+    </>
   );
 };
 

@@ -12,6 +12,10 @@ const ProblemSchema = new mongoose.Schema({
     required: [true, 'Please provide a description'],
     trim: true
   },
+  images: [{
+    type: String, // Store image paths
+    trim: true
+  }],
   category: {
     type: String,
     required: [true, 'Please select a category'],

@@ -4,6 +4,8 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const Problem = require('../models/Problem');
 const User = require('../models/User');
+const upload = require('../utils/fileUpload');
+const path = require('path');
 
 // Middleware for authentication
 const auth = async (req, res, next) => {
@@ -102,15 +104,26 @@ router.get('/:id', async (req, res) => {
 // @route   POST /api/problems
 // @desc    Create a new problem
 // @access  Private
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, upload.array('images', 5), async (req, res) => {
   try {
     const { title, description, category, tags } = req.body;
+    
+    // Handle uploaded images
+    const images = [];
+    if (req.files && req.files.length > 0) {
+      req.files.forEach(file => {
+        // Store relative path from uploads directory
+        const relativePath = `/uploads/problems/${file.filename}`;
+        images.push(relativePath);
+      });
+    }
     
     const problem = new Problem({
       title,
       description,
       category,
       tags: tags || [],
+      images, // Add images array
       user: req.user._id
     });
     
@@ -133,7 +146,7 @@ router.post('/', auth, async (req, res) => {
 // @route   PUT /api/problems/:id
 // @desc    Update a problem
 // @access  Private
-router.put('/:id', auth, async (req, res) => {
+router.put('/:id', auth, upload.array('images', 5), async (req, res) => {
   try {
     const problem = await Problem.findById(req.params.id);
     
@@ -147,6 +160,19 @@ router.put('/:id', auth, async (req, res) => {
     }
     
     const { title, description, category, tags, status } = req.body;
+    
+    // Handle uploaded images
+    if (req.files && req.files.length > 0) {
+      const newImages = req.files.map(file => `/uploads/problems/${file.filename}`);
+      
+      // If keepExistingImages is not set to true, replace all images
+      if (req.body.keepExistingImages !== 'true') {
+        problem.images = newImages;
+      } else {
+        // Otherwise, append new images to existing ones
+        problem.images = [...problem.images, ...newImages];
+      }
+    }
     
     // Update fields
     if (title) problem.title = title;
@@ -231,6 +257,44 @@ router.post('/:id/vote', auth, async (req, res) => {
       success: true,
       upvotes: problem.upvotes,
       downvotes: problem.downvotes
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   DELETE /api/problems/images/:id/:imageIndex
+// @desc    Delete a specific image from a problem
+// @access  Private
+router.delete('/images/:id/:imageIndex', auth, async (req, res) => {
+  try {
+    const problem = await Problem.findById(req.params.id);
+    
+    if (!problem) {
+      return res.status(404).json({ success: false, message: 'Problem not found' });
+    }
+    
+    // Check if user owns the problem
+    if (problem.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this problem' });
+    }
+    
+    const imageIndex = parseInt(req.params.imageIndex);
+    
+    // Check if image index is valid
+    if (isNaN(imageIndex) || imageIndex < 0 || imageIndex >= problem.images.length) {
+      return res.status(400).json({ success: false, message: 'Invalid image index' });
+    }
+    
+    // Remove image from array
+    problem.images.splice(imageIndex, 1);
+    
+    await problem.save();
+    
+    res.status(200).json({
+      success: true,
+      message: 'Image removed successfully',
+      images: problem.images
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

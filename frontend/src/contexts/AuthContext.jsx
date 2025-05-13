@@ -15,13 +15,31 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
+  // Set up axios request interceptor to add token to every request
+  useEffect(() => {
+    const requestInterceptor = axios.interceptors.request.use(
+      config => {
+        const token = localStorage.getItem('token');
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+      },
+      error => {
+        return Promise.reject(error);
+      }
+    );
+    
+    // Clean up interceptor on unmount
+    return () => {
+      axios.interceptors.request.eject(requestInterceptor);
+    };
+  }, []);
+  
   // Check if user is already logged in (from localStorage token)
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
-      // Set the default authorization header for all axios requests
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      
       // Fetch user data with the token
       fetchUserData();
     } else {
@@ -32,6 +50,7 @@ export const AuthProvider = ({ children }) => {
   // Function to fetch user data using the token
   const fetchUserData = async () => {
     try {
+      const token = localStorage.getItem('token');
       const response = await axios.get('/api/users/me');
       // Extract user data from the response and set it in state
       const userData = response.data.user;
@@ -41,7 +60,8 @@ export const AuthProvider = ({ children }) => {
         userData.role = 'admin';
       }
       
-      setCurrentUser(userData);
+      // Include token in the currentUser object
+      setCurrentUser({...userData, token});
       setLoading(false);
     } catch (err) {
       console.error('Error fetching user data:', err);
@@ -64,7 +84,8 @@ export const AuthProvider = ({ children }) => {
       // Set the default authorization header for all axios requests
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       
-      setCurrentUser(user);
+      // Include token in the currentUser object
+      setCurrentUser({...user, token});
       return true;
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to login');
@@ -86,7 +107,8 @@ export const AuthProvider = ({ children }) => {
       // Set the default authorization header for all axios requests
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       
-      setCurrentUser(user);
+      // Include token in the currentUser object
+      setCurrentUser({...user, token});
       return true;
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to register');
@@ -103,6 +125,7 @@ export const AuthProvider = ({ children }) => {
   
   const value = {
     currentUser,
+    setCurrentUser,
     isAuthenticated: !!currentUser,
     loading,
     error,

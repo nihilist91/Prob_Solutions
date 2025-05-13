@@ -5,6 +5,8 @@ const jwt = require('jsonwebtoken');
 const Solution = require('../models/Solution');
 const Problem = require('../models/Problem');
 const User = require('../models/User');
+const upload = require('../utils/fileUpload');
+const path = require('path');
 
 // Middleware for authentication
 const auth = async (req, res, next) => {
@@ -78,9 +80,9 @@ router.get('/:id', async (req, res) => {
 // @route   POST /api/solutions
 // @desc    Create a new solution for a problem
 // @access  Private
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, upload.array('images', 5), async (req, res) => {
   try {
-    const { content, problemId, attachments } = req.body;
+    const { content, problemId } = req.body;
     
     // Check if problem exists
     const problem = await Problem.findById(problemId);
@@ -88,11 +90,21 @@ router.post('/', auth, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Problem not found' });
     }
     
+    // Handle uploaded images
+    const attachments = [];
+    if (req.files && req.files.length > 0) {
+      req.files.forEach(file => {
+        // Store relative path from uploads directory
+        const relativePath = `/uploads/solutions/${file.filename}`;
+        attachments.push(relativePath);
+      });
+    }
+    
     const solution = new Solution({
       content,
       problem: problemId,
       user: req.user._id,
-      attachments: attachments || []
+      attachments
     });
     
     await solution.save();
@@ -111,7 +123,7 @@ router.post('/', auth, async (req, res) => {
 // @route   PUT /api/solutions/:id
 // @desc    Update a solution
 // @access  Private
-router.put('/:id', auth, async (req, res) => {
+router.put('/:id', auth, upload.array('images', 5), async (req, res) => {
   try {
     const solution = await Solution.findById(req.params.id);
     
@@ -124,11 +136,23 @@ router.put('/:id', auth, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to update this solution' });
     }
     
-    const { content, attachments } = req.body;
+    const { content } = req.body;
+    
+    // Handle uploaded images
+    if (req.files && req.files.length > 0) {
+      const newAttachments = req.files.map(file => `/uploads/solutions/${file.filename}`);
+      
+      // If keepExistingAttachments is not set to true, replace all attachments
+      if (req.body.keepExistingAttachments !== 'true') {
+        solution.attachments = newAttachments;
+      } else {
+        // Otherwise, append new attachments to existing ones
+        solution.attachments = [...solution.attachments, ...newAttachments];
+      }
+    }
     
     // Update fields
     if (content) solution.content = content;
-    if (attachments) solution.attachments = attachments;
     
     solution.updatedAt = Date.now();
     
@@ -250,6 +274,44 @@ router.put('/:id/accept', auth, async (req, res) => {
       success: true,
       solution,
       message: 'Solution marked as accepted'
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   DELETE /api/solutions/attachments/:id/:attachmentIndex
+// @desc    Delete a specific attachment from a solution
+// @access  Private
+router.delete('/attachments/:id/:attachmentIndex', auth, async (req, res) => {
+  try {
+    const solution = await Solution.findById(req.params.id);
+    
+    if (!solution) {
+      return res.status(404).json({ success: false, message: 'Solution not found' });
+    }
+    
+    // Check if user owns the solution
+    if (solution.user.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this solution' });
+    }
+    
+    const attachmentIndex = parseInt(req.params.attachmentIndex);
+    
+    // Check if attachment index is valid
+    if (isNaN(attachmentIndex) || attachmentIndex < 0 || attachmentIndex >= solution.attachments.length) {
+      return res.status(400).json({ success: false, message: 'Invalid attachment index' });
+    }
+    
+    // Remove attachment from array
+    solution.attachments.splice(attachmentIndex, 1);
+    
+    await solution.save();
+    
+    res.status(200).json({
+      success: true,
+      message: 'Attachment removed successfully',
+      attachments: solution.attachments
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
