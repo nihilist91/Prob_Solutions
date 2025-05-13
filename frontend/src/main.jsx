@@ -45,9 +45,13 @@ const theme = createTheme({
 if (import.meta.env.MODE === 'production') {
   // In production, use the environment variable or fallback to your render domain
   axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'https://prob-solutions.onrender.com';
+  
+  // Log for debugging
+  console.log('Running in production mode with API URL:', axios.defaults.baseURL);
 } else {
   // In development, use the proxy configured in vite.config.js
   axios.defaults.baseURL = '';
+  console.log('Running in development mode with proxy configuration');
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(

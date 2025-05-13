@@ -7,34 +7,6 @@
     <meta name="description" content="A platform for sharing problems and solutions" />
     <title>Problem Solutions Platform</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" />
-    
-    <!-- Handle SPA redirects -->
-    <script type="text/javascript">
-      // Single page apps redirector script
-      (function() {
-        var path = window.location.pathname;
-        var search = window.location.search;
-        
-        // Check if this has "index.html" accidentally appended
-        if (path.endsWith('index.html')) {
-          // Remove the index.html from the path
-          var cleanPath = path.replace(/index\.html$/, '');
-          // Create the correct URL
-          var newUrl = window.location.origin + cleanPath + search + window.location.hash;
-          // Replace the current URL without reloading
-          window.history.replaceState(null, null, newUrl);
-        }
-        
-        // Handle the case where we came from 404.html with a path parameter
-        if (search.includes('?path=')) {
-          var pathParam = search.match(/[?&]path=([^&]+)/);
-          if (pathParam) {
-            var decodedPath = decodeURIComponent(pathParam[1]);
-            window.history.replaceState(null, null, decodedPath || '/');
-          }
-        }
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>

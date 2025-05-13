@@ -19,6 +19,7 @@ services:
     runtime: static
     buildCommand: cd frontend && npm install && npm run build
     staticPublishPath: ./frontend/dist
+    # Single route to handle SPA routing
     routes:
       - type: rewrite
         source: /*

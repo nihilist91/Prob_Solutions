@@ -49,24 +49,24 @@ app.get('/', (req, res) => {
 
 // Fallback route - redirect non-API routes to the frontend
 app.use((req, res, next) => {
-  // If this is not an API route and not a static file
+  // Check if this is a non-API route
   if (!req.path.startsWith('/api/') && !req.path.startsWith('/uploads/')) {
-    // If this is a request to the domain root
+    // Root path should show API info message instead of redirecting
     if (req.path === '/') {
       return res.send('Problem Solutions API is running...');
     }
     
-    // For all other routes, redirect to the frontend
-    const frontendURL = process.env.FRONTEND_URL || 'https://prob-solutions.onrender.com';
-    
-    // Extract the path and query string
-    const path = req.originalUrl;
-    
-    // Remove any "index.html" if it was accidentally appended
-    const cleanPath = path.replace(/\/index\.html$/, '');
-    
-    // Redirect to the frontend with the same path
-    return res.redirect(302, `${frontendURL}${cleanPath}`);
+    // Only redirect if request is made directly to the API domain
+    // This prevents redirection loops
+    if (req.get('host').includes('api') || req.get('host').includes('backend')) {
+      const frontendURL = process.env.FRONTEND_URL || 'https://prob-solutions.onrender.com';
+      
+      // Extract the path, remove any accidental index.html
+      const path = req.originalUrl.replace(/\/index\.html$/, '');
+      
+      // Redirect to the frontend with the clean path
+      return res.redirect(302, `${frontendURL}${path}`);
+    }
   }
   next();
 });
