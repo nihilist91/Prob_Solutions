@@ -58,7 +58,15 @@ app.use((req, res, next) => {
     
     // For all other routes, redirect to the frontend
     const frontendURL = process.env.FRONTEND_URL || 'https://prob-solutions.onrender.com';
-    return res.redirect(frontendURL + req.path);
+    
+    // Extract the path and query string
+    const path = req.originalUrl;
+    
+    // Remove any "index.html" if it was accidentally appended
+    const cleanPath = path.replace(/\/index\.html$/, '');
+    
+    // Redirect to the frontend with the same path
+    return res.redirect(302, `${frontendURL}${cleanPath}`);
   }
   next();
 });

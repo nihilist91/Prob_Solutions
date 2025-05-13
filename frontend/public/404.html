@@ -4,28 +4,40 @@
   <meta charset="utf-8">
   <title>Redirecting...</title>
   <script>
-    // Single Page Apps for GitHub Pages
-    // MIT License
-    // Modified version of https://github.com/rafgraph/spa-github-pages
+    // Single Page Apps for GitHub Pages and other static hosts
+    // MIT License - Modified version of https://github.com/rafgraph/spa-github-pages
     
-    // This script takes the current URL and converts it to a path + query
-    // and then redirects to index.html with the path as a query parameter
-    
-    var segmentCount = 0;
-    var location = window.location;
-    var l = location.pathname.split('/').slice(0, 1 + segmentCount).join('/') + '/';
-    
-    // Redirect to the index.html with the full path as a query param
-    l = l + '?path=' + 
-      encodeURIComponent(
-        location.pathname.slice(1) + (location.search || '') + (location.hash || '')
-      );
+    // This script handles redirects for SPA routes when direct URL access happens
+    (function() {
+      var currentPath = window.location.pathname;
+      var currentSearch = window.location.search || '';
+      var currentHash = window.location.hash || '';
       
-    // Redirect to the root index.html
-    window.location.href = l + 'index.html';
+      // If path ends with index.html, remove it
+      if (currentPath.endsWith('index.html')) {
+        currentPath = currentPath.substring(0, currentPath.length - 10);
+      }
+      
+      // Calculate the correct URL for the SPA
+      var redirectPath = '/';
+      
+      // Keep the route if it's not just a simple slash
+      if (currentPath && currentPath !== '/') {
+        redirectPath = currentPath;
+      }
+      
+      // Add the query string and hash if they exist
+      var fullPath = redirectPath + currentSearch + currentHash;
+      
+      // Get the base URL - remove the path
+      var baseUrl = window.location.origin;
+      
+      // Redirect to the correct URL
+      window.location.replace(baseUrl + fullPath);
+    })();
   </script>
 </head>
 <body>
-  Redirecting to the application...
+  <p>Redirecting to the application...</p>
 </body>
 </html> 
