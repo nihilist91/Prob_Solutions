@@ -25,6 +25,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckIcon from '@mui/icons-material/Check';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import CategoryIcon from '@mui/icons-material/Category';
 
 const KnowledgeArticleEditorPage = () => {
   const { id } = useParams();
@@ -282,12 +283,18 @@ const KnowledgeArticleEditorPage = () => {
     setErrors({});
     
     try {
+      // Format relatedProblems to only include IDs for the API
+      const formattedArticle = {
+        ...article,
+        relatedProblems: article.relatedProblems.map(problem => problem.id)
+      };
+      
       let response;
       
       if (isEditMode) {
         response = await axios.put(
           `/api/knowledge/${id}`,
-          article,
+          formattedArticle,
           {
             headers: {
               'Content-Type': 'application/json',
@@ -298,7 +305,7 @@ const KnowledgeArticleEditorPage = () => {
       } else {
         response = await axios.post(
           '/api/knowledge',
-          article,
+          formattedArticle,
           {
             headers: {
               'Content-Type': 'application/json',
@@ -336,7 +343,12 @@ const KnowledgeArticleEditorPage = () => {
     setErrors({});
     
     try {
-      const articleToPublish = { ...article, status: 'published' };
+      // Format relatedProblems to only include IDs for the API
+      const articleToPublish = { 
+        ...article, 
+        status: 'published',
+        relatedProblems: article.relatedProblems.map(problem => problem.id)
+      };
       
       let response;
       
