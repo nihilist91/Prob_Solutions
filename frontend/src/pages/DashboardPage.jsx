@@ -505,7 +505,10 @@ const DashboardPage = () => {
                 <ListItemText 
                   primary={problem.title}
                   secondary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
+                    <Box 
+                      component="div" 
+                      sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 0.5 }}
+                    >
                       <Chip
                         label={problem.category}
                         size="small"
@@ -533,6 +536,7 @@ const DashboardPage = () => {
                       </Typography>
                     </Box>
                   }
+                  secondaryTypographyProps={{ component: 'div' }}
                 />
               </ListItem>
               <Divider component="li" variant="inset" sx={{ my: 0.5 }} />

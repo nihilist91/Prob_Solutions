@@ -467,10 +467,10 @@ const CreateProblemPage = () => {
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                   >
-                    <Typography variant="subtitle1" fontWeight="500" gutterBottom sx={{ ml: 0.5, mb: 2 }}>
-                      Add Images (Optional)
-                    </Typography>
-                    
+                  <Typography variant="subtitle1" fontWeight="500" gutterBottom sx={{ ml: 0.5, mb: 2 }}>
+                    Add Images (Optional)
+                  </Typography>
+                  
                     {/* Drag & Drop Prompt */}
                     {images.length === 0 && !isDragging && (
                       <Box 
@@ -524,53 +524,53 @@ const CreateProblemPage = () => {
                     />
                     
                     {/* Image Previews - Moved here to ensure visibility */}
-                    {imagesPreviews.length > 0 && (
+                  {imagesPreviews.length > 0 && (
                       <Box sx={{ mt: 3, mb: 3 }}>
                         <Typography variant="subtitle2" sx={{ mb: 2 }}>
                           Selected Images:
                         </Typography>
-                        <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
-                          {imagesPreviews.map((preview, index) => (
-                            <Box 
-                              key={index} 
-                              sx={{ 
-                                position: 'relative',
-                                width: 100,
-                                height: 100,
-                                mb: 2
+                      <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
+                        {imagesPreviews.map((preview, index) => (
+                          <Box 
+                            key={index} 
+                            sx={{ 
+                              position: 'relative',
+                              width: 100,
+                              height: 100,
+                              mb: 2
+                            }}
+                          >
+                            <img 
+                              src={preview} 
+                              alt={`Preview ${index + 1}`} 
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                borderRadius: 8,
+                                border: `1px solid ${theme.palette.divider}`
+                              }}
+                            />
+                            <IconButton
+                              size="small"
+                              onClick={() => removeImage(index)}
+                              sx={{
+                                position: 'absolute',
+                                top: -10,
+                                right: -10,
+                                bgcolor: theme.palette.background.paper,
+                                boxShadow: 1,
+                                '&:hover': {
+                                  bgcolor: theme.palette.error.light,
+                                  color: theme.palette.error.contrastText
+                                }
                               }}
                             >
-                              <img 
-                                src={preview} 
-                                alt={`Preview ${index + 1}`} 
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover',
-                                  borderRadius: 8,
-                                  border: `1px solid ${theme.palette.divider}`
-                                }}
-                              />
-                              <IconButton
-                                size="small"
-                                onClick={() => removeImage(index)}
-                                sx={{
-                                  position: 'absolute',
-                                  top: -10,
-                                  right: -10,
-                                  bgcolor: theme.palette.background.paper,
-                                  boxShadow: 1,
-                                  '&:hover': {
-                                    bgcolor: theme.palette.error.light,
-                                    color: theme.palette.error.contrastText
-                                  }
-                                }}
-                              >
-                                <CloseIcon fontSize="small" />
-                              </IconButton>
-                            </Box>
-                          ))}
-                        </Stack>
+                              <CloseIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        ))}
+                      </Stack>
                         
                         {/* Manual Upload Button */}
                         {images.length > 0 && images.length !== imageUrls.length && (
@@ -588,31 +588,31 @@ const CreateProblemPage = () => {
                             {uploadingImages ? 'Uploading...' : 'Upload to Image Host'}
                           </Button>
                         )}
-                      </Box>
-                    )}
-                    
+                    </Box>
+                  )}
+                  
                     {/* Only show this button when images exist or drag area is not shown */}
                     {(images.length > 0 || isDragging) && (
-                      <Button
-                        variant="outlined"
-                        component="label"
-                        startIcon={<PhotoIcon />}
-                        sx={{ 
-                          borderRadius: 2, 
-                          py: 1,
-                          borderStyle: 'dashed'
-                        }}
+                  <Button
+                    variant="outlined"
+                    component="label"
+                    startIcon={<PhotoIcon />}
+                    sx={{ 
+                      borderRadius: 2, 
+                      py: 1,
+                      borderStyle: 'dashed'
+                    }}
                         disabled={loading || success || images.length >= 5 || uploadingImages}
-                      >
-                        {images.length === 0 ? 'Upload Images' : 'Add More Images'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          hidden
-                          onChange={handleImageChange}
-                        />
-                      </Button>
+                  >
+                    {images.length === 0 ? 'Upload Images' : 'Add More Images'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={handleImageChange}
+                    />
+                  </Button>
                     )}
                   </Box>
                 </Grid>

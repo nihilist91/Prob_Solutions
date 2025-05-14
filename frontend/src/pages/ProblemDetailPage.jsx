@@ -547,6 +547,7 @@ const ProblemDetailPage = () => {
               }}>
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <Avatar 
+                    src={problem.user?.avatar && !problem.user.avatar.includes('default-avatar') ? problem.user.avatar : undefined}
                     sx={{ 
                       width: 32, 
                       height: 32, 
@@ -620,6 +621,7 @@ const ProblemDetailPage = () => {
                         >
                           <Box sx={{ width: '100%', display: 'flex', mb: 2 }}>
                             <Avatar 
+                              src={solution.user?.avatar && !solution.user.avatar.includes('default-avatar') ? solution.user.avatar : undefined}
                               sx={{ 
                                 width: 36, 
                                 height: 36,
@@ -904,6 +906,7 @@ const ProblemDetailPage = () => {
                   />
                   <CardContent sx={{ display: 'flex', alignItems: 'center' }}>
                     <Avatar 
+                      src={problem.user?.avatar && !problem.user.avatar.includes('default-avatar') ? problem.user.avatar : undefined}
                       sx={{ 
                         width: 48, 
                         height: 48, 

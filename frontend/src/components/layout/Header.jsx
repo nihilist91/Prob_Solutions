@@ -75,6 +75,7 @@ const Header = () => {
         bgcolor: alpha(theme.palette.primary.main, 0.03) 
       }}>
         <Avatar 
+          src={isAuthenticated && currentUser?.avatar && !currentUser.avatar.includes('default-avatar') ? currentUser.avatar : undefined}
           sx={{ 
             width: 60, 
             height: 60, 
@@ -227,6 +228,7 @@ const Header = () => {
                     size="small"
                   >
                     <Avatar 
+                      src={currentUser?.avatar && !currentUser.avatar.includes('default-avatar') ? currentUser.avatar : undefined}
                       sx={{ 
                         width: 32, 
                         height: 32, 
@@ -376,6 +378,7 @@ const Header = () => {
                     <Tooltip title="Account settings">
                       <IconButton onClick={handleMenuOpen} sx={{ p: 0 }}>
                         <Avatar 
+                          src={currentUser?.avatar && !currentUser.avatar.includes('default-avatar') ? currentUser.avatar : undefined}
                           sx={{ 
                             bgcolor: theme.palette.primary.main,
                             width: 36,

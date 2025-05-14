@@ -380,6 +380,7 @@ const KnowledgeArticleDetailPage = () => {
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               <Avatar 
+                src={article.author?.avatar && !article.author.avatar.includes('default-avatar') ? article.author.avatar : undefined}
                 sx={{ 
                   width: 48, 
                   height: 48, 
