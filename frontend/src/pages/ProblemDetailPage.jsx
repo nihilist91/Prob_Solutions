@@ -157,6 +157,18 @@ const ProblemDetailPage = () => {
     }
   };
   
+  // Handle view tracking
+  const trackProblemView = async () => {
+    try {
+      await axios.post(`/api/analytics/track-view/${id}`, {
+        userId: currentUser?.id || currentUser?._id
+      });
+    } catch (error) {
+      console.error('Error tracking view:', error);
+      // Non-critical error, don't show to user
+    }
+  };
+  
   useEffect(() => {
     // Real API call to fetch problem details
     const fetchProblemDetails = async () => {
@@ -164,6 +176,9 @@ const ProblemDetailPage = () => {
         const response = await axios.get(`/api/problems/${id}`);
         setProblem(response.data.problem);
         setLoading(false);
+        
+        // Track a view once problem is successfully loaded
+        trackProblemView();
       } catch (err) {
         setError('Failed to fetch problem details: ' + (err.response?.data?.message || err.message));
         setLoading(false);
@@ -171,7 +186,7 @@ const ProblemDetailPage = () => {
     };
     
     fetchProblemDetails();
-  }, [id]);
+  }, [id, currentUser]);
   
   if (loading) {
     return (

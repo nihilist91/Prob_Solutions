@@ -19,6 +19,8 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import LoginIcon from '@mui/icons-material/Login';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import EmailIcon from '@mui/icons-material/Email';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 
 const Header = () => {
   const { isAuthenticated, logout, currentUser } = useAuth();
@@ -49,11 +51,13 @@ const Header = () => {
   const navItems = [
     { text: 'Home', path: '/', icon: <HomeIcon /> },
     { text: 'Problems', path: '/problems', icon: <BugReportIcon /> },
+    { text: 'Knowledge Base', path: '/knowledge-base', icon: <MenuBookIcon /> },
     { text: 'Resources', path: '/resources', icon: <CloudDownloadIcon /> }
   ];
 
   const authItems = isAuthenticated ? [
     { text: 'Create Problem', path: '/problems/create', icon: <AddIcon /> },
+    { text: 'Dashboard', path: '/dashboard', icon: <DashboardIcon /> },
     { text: 'Email Templates', path: '/email-templates', icon: <EmailIcon /> },
     { text: 'Profile', path: '/profile', icon: <PersonIcon /> }
   ] : [
@@ -340,6 +344,20 @@ const Header = () => {
                       }}
                     >
                       Create Problem
+                    </Button>
+                    <Button 
+                      color="primary" 
+                      component={RouterLink} 
+                      to="/dashboard"
+                      variant="outlined"
+                      startIcon={<DashboardIcon />}
+                      sx={{ 
+                        mr: 2,
+                        borderRadius: '8px',
+                        textTransform: 'none'
+                      }}
+                    >
+                      Dashboard
                     </Button>
                     <Button 
                       color="primary" 

@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   Typography, Box, Button, Container, Grid, Card, CardContent, 
-  CardActions, useTheme, alpha, Divider, CardMedia
+  CardActions, useTheme, alpha, Divider, CardMedia, Avatar
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext'; // Import useAuth hook
@@ -16,6 +16,8 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
 import EmailIcon from '@mui/icons-material/Email';
 import PersonIcon from '@mui/icons-material/Person';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 
 const HomePage = () => {
   const theme = useTheme();
@@ -233,45 +235,89 @@ const HomePage = () => {
           </Box>
           
           <Grid container spacing={3} justifyContent="center">
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={4} md={3}>
               <Card 
-                component={RouterLink}
+                component={RouterLink} 
                 to="/problems/create"
                 sx={{ 
-                  height: '100%',
-                  textDecoration: 'none',
-                  transition: 'transform 0.2s, box-shadow 0.2s',
+                  height: '100%', 
+                  display: 'flex', 
+                  flexDirection: 'column',
+                  transition: 'transform 0.2s',
                   '&:hover': {
                     transform: 'translateY(-4px)',
-                    boxShadow: 3
-                  }
+                    boxShadow: theme.shadows[4]
+                  },
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  borderRadius: 2
                 }}
               >
-                <CardContent sx={{ textAlign: 'center', p: 3 }}>
-                  <Box 
+                <CardContent sx={{ flexGrow: 1, textAlign: 'center', p: 3 }}>
+                  <Avatar
                     sx={{ 
-                      bgcolor: alpha(theme.palette.primary.main, 0.1),
-                      color: theme.palette.primary.main,
-                      width: 60,
+                      mx: 'auto', 
+                      mb: 2, 
+                      width: 60, 
                       height: 60,
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      mx: 'auto',
-                      mb: 2
+                      backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                      color: theme.palette.primary.main
                     }}
                   >
                     <AddCircleIcon fontSize="large" />
-                  </Box>
-                  <Typography variant="h6" component="h3" color="text.primary">
+                  </Avatar>
+                  <Typography variant="h6" component="h3" fontWeight="600" gutterBottom>
                     Create Problem
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Add a new problem to the knowledge base
                   </Typography>
                 </CardContent>
               </Card>
             </Grid>
             
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={4} md={3}>
+              <Card 
+                component={RouterLink} 
+                to="/dashboard"
+                sx={{ 
+                  height: '100%', 
+                  display: 'flex', 
+                  flexDirection: 'column',
+                  transition: 'transform 0.2s',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: theme.shadows[4]
+                  },
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  borderRadius: 2
+                }}
+              >
+                <CardContent sx={{ flexGrow: 1, textAlign: 'center', p: 3 }}>
+                  <Avatar
+                    sx={{ 
+                      mx: 'auto', 
+                      mb: 2, 
+                      width: 60, 
+                      height: 60,
+                      backgroundColor: alpha(theme.palette.secondary.main, 0.1),
+                      color: theme.palette.secondary.main
+                    }}
+                  >
+                    <DashboardIcon fontSize="large" />
+                  </Avatar>
+                  <Typography variant="h6" component="h3" fontWeight="600" gutterBottom>
+                    Dashboard
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    View analytics and insights
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12} sm={4} md={3}>
               <Card 
                 component={RouterLink}
                 to="/email-templates"
@@ -309,7 +355,7 @@ const HomePage = () => {
               </Card>
             </Grid>
             
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={4} md={3}>
               <Card 
                 component={RouterLink}
                 to="/resources"
@@ -347,7 +393,7 @@ const HomePage = () => {
               </Card>
             </Grid>
             
-            <Grid item xs={12} sm={6} md={3}>
+            <Grid item xs={12} sm={4} md={3}>
               <Card 
                 component={RouterLink}
                 to="/profile"
@@ -380,6 +426,47 @@ const HomePage = () => {
                   </Box>
                   <Typography variant="h6" component="h3" color="text.primary">
                     My Profile
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            
+            <Grid item xs={12} sm={4} md={3}>
+              <Card 
+                component={RouterLink} 
+                to="/knowledge-base"
+                sx={{ 
+                  height: '100%', 
+                  display: 'flex', 
+                  flexDirection: 'column',
+                  transition: 'transform 0.2s',
+                  '&:hover': {
+                    transform: 'translateY(-4px)',
+                    boxShadow: theme.shadows[4]
+                  },
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  borderRadius: 2
+                }}
+              >
+                <CardContent sx={{ flexGrow: 1, textAlign: 'center', p: 3 }}>
+                  <Avatar
+                    sx={{ 
+                      mx: 'auto', 
+                      mb: 2, 
+                      width: 60, 
+                      height: 60,
+                      backgroundColor: alpha(theme.palette.info.main, 0.1),
+                      color: theme.palette.info.main
+                    }}
+                  >
+                    <MenuBookIcon fontSize="large" />
+                  </Avatar>
+                  <Typography variant="h6" component="h3" fontWeight="600" gutterBottom>
+                    Knowledge Base
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Browse articles and guides
                   </Typography>
                 </CardContent>
               </Card>

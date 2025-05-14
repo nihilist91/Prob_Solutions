@@ -21,6 +21,10 @@ import NotFoundPage from './pages/NotFoundPage';
 import ResourcesPage from './pages/ResourcesPage';
 import AdminResourcesPage from './pages/AdminResourcesPage';
 import EmailTemplatesPage from './pages/EmailTemplatesPage';
+import DashboardPage from './pages/DashboardPage';
+import KnowledgeBasePage from './pages/KnowledgeBasePage';
+import KnowledgeArticleDetailPage from './pages/KnowledgeArticleDetailPage';
+import KnowledgeArticleEditorPage from './pages/KnowledgeArticleEditorPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -117,6 +121,23 @@ function App() {
           <Route path="/email-templates" element={
             <ProtectedRoute>
               <EmailTemplatesPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
+          <Route path="/knowledge-base/article/:id" element={<KnowledgeArticleDetailPage />} />
+          <Route path="/knowledge-base/create" element={
+            <ProtectedRoute>
+              <KnowledgeArticleEditorPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/knowledge-base/edit/:id" element={
+            <ProtectedRoute>
+              <KnowledgeArticleEditorPage />
             </ProtectedRoute>
           } />
           <Route path="*" element={<NotFoundPage />} />
