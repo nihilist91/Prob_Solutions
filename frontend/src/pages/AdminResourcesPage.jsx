@@ -115,9 +115,13 @@ const AdminResourcesPage = () => {
       return;
     }
 
+    const tagsArray = typeof currentResource.tags === 'string' 
+      ? currentResource.tags.split(',').map(tag => tag.trim()).filter(tag => tag) 
+      : (Array.isArray(currentResource.tags) ? currentResource.tags : []);
+    
     const resourceData = {
       ...currentResource,
-      tags: currentResource.tags.split(',').map(tag => tag.trim()).filter(tag => tag)
+      tags: tagsArray
     };
     const { id, ...dataToSend } = resourceData; 
 
@@ -377,10 +381,8 @@ const AdminResourcesPage = () => {
             }
           }}
         >
-          <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-            <Typography variant="h6" fontWeight="600">
-              {editMode ? 'Edit Resource' : 'Add New Resource'}
-            </Typography>
+          <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}`, fontWeight: 600 }}>
+            {editMode ? 'Edit Resource' : 'Add New Resource'}
           </DialogTitle>
           <DialogContent sx={{ pt: 3 }}>
             <Grid container spacing={2}>
@@ -523,10 +525,8 @@ const AdminResourcesPage = () => {
             }
           }}
         >
-          <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
-            <Typography variant="h6" fontWeight="600">
-              Confirm Deletion
-            </Typography>
+          <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}`, fontWeight: 600 }}>
+            Confirm Deletion
           </DialogTitle>
           <DialogContent sx={{ pt: 3, pb: 1 }}>
             <Typography>

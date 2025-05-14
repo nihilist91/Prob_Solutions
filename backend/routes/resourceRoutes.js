@@ -89,7 +89,14 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
     resource.description = description || resource.description;
     resource.link = link || resource.link;
     resource.category = category || resource.category;
-    resource.tags = tags ? tags.split(',').map(tag => tag.trim()) : resource.tags;
+    
+    // Handle tags properly whether they're a string or array
+    if (tags) {
+      resource.tags = Array.isArray(tags) 
+        ? tags 
+        : tags.split(',').map(tag => tag.trim());
+    }
+    
     resource.type = type || resource.type;
     resource.size = size || resource.size;
     resource.lastUpdated = lastUpdated || Date.now(); // Or allow specific date from req.body
@@ -97,11 +104,18 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
     await resource.save();
     res.json(resource);
   } catch (err) {
-    console.error(err.message);
+    console.error('Error updating resource:', err.message);
     if (err.kind === 'ObjectId') {
       return res.status(404).json({ msg: 'Resource not found' });
     }
-    res.status(500).send('Server Error');
+    res.status(500).json({
+      message: 'Server Error', 
+      error: err.message,
+      validationErrors: err.errors ? Object.keys(err.errors).map(key => ({
+        field: key,
+        message: err.errors[key].message
+      })) : null
+    });
   }
 });
 
