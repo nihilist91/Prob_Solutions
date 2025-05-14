@@ -31,6 +31,8 @@ const ProblemListPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [status, setStatus] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
   
   const theme = useTheme();
   const navigate = useNavigate();
@@ -100,6 +102,22 @@ const ProblemListPage = () => {
     
     fetchProblems();
   }, [page, category, status, debouncedSearchTerm]);
+  
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setLoadingCategories(true);
+        const response = await axios.get('/api/categories');
+        setCategories(response.data);
+        setLoadingCategories(false);
+      } catch (err) {
+        console.error('Error fetching categories:', err);
+        setLoadingCategories(false);
+      }
+    };
+    
+    fetchCategories();
+  }, []);
   
   const handlePageChange = (event, value) => {
     setPage(value);
@@ -235,12 +253,13 @@ const ProblemListPage = () => {
                 sx={{ borderRadius: 2 }}
               >
                 <MenuItem value="">All Categories</MenuItem>
-                <MenuItem value="Technology">Technology</MenuItem>
-                <MenuItem value="Science">Science</MenuItem>
-                <MenuItem value="Mathematics">Mathematics</MenuItem>
-                <MenuItem value="Programming">Programming</MenuItem>
-                <MenuItem value="Business">Business</MenuItem>
-                <MenuItem value="Other">Other</MenuItem>
+                {loadingCategories ? (
+                  <MenuItem value="" disabled>Loading...</MenuItem>
+                ) : (
+                  categories.map(cat => (
+                    <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
+                  ))
+                )}
               </Select>
             </FormControl>
             

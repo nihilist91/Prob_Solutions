@@ -13,6 +13,7 @@ const resourceRoutes = require('./routes/resourceRoutes');
 const emailTemplateRoutes = require('./routes/emailTemplateRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const knowledgeRoutes = require('./routes/knowledgeRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
 
 // Initialize express app
 const app = express();
@@ -45,6 +46,7 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/email-templates', emailTemplateRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/knowledge', knowledgeRoutes);
+app.use('/api/categories', categoryRoutes);
 
 // Serve static files from the React frontend app
 const frontendBuildPath = path.join(__dirname, '../frontend/dist');

@@ -4,7 +4,8 @@ import {
   Typography, Box, TextField, Button, Paper, Alert,
   MenuItem, Select, FormControl, InputLabel, FormHelperText,
   Container, Grid, useTheme, alpha, Chip, Card, CardContent,
-  InputAdornment, IconButton, Stack, Badge
+  InputAdornment, IconButton, Stack, Badge, Dialog, DialogTitle,
+  DialogContent, DialogActions
 } from '@mui/material';
 import axios from 'axios';
 
@@ -20,8 +21,7 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import PhotoIcon from '@mui/icons-material/Photo';
 import CloseIcon from '@mui/icons-material/Close';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-
-const CATEGORIES = ['Technology', 'Science', 'Mathematics', 'Programming', 'Business', 'Other'];
+import AddIcon from '@mui/icons-material/Add';
 
 const CreateProblemPage = () => {
   const [title, setTitle] = useState('');
@@ -41,12 +41,38 @@ const CreateProblemPage = () => {
   const [isDragging, setIsDragging] = useState(false);
   const dropZoneRef = useRef(null);
   
+  // New state variables for categories
+  const [categories, setCategories] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [newCategoryDialog, setNewCategoryDialog] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryDescription, setNewCategoryDescription] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  
   // Check if API key is available
   useEffect(() => {
     if (!IMGBB_API_KEY) {
       setError('Image upload is not configured properly. Please contact the administrator.');
     }
   }, [IMGBB_API_KEY]);
+  
+  // Fetch categories when component loads
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setLoadingCategories(true);
+        const response = await axios.get('/api/categories');
+        setCategories(response.data);
+        setLoadingCategories(false);
+      } catch (err) {
+        console.error('Error fetching categories:', err);
+        setError('Failed to load categories: ' + (err.response?.data?.message || err.message));
+        setLoadingCategories(false);
+      }
+    };
+    
+    fetchCategories();
+  }, []);
   
   const handleImageChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
@@ -157,6 +183,41 @@ const CreateProblemPage = () => {
     });
   };
   
+  // Handle creating a new category
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim()) {
+      setCategoryError('Category name is required');
+      return;
+    }
+    
+    try {
+      setCategoryError('');
+      setLoading(true);
+      
+      const response = await axios.post('/api/categories', {
+        name: newCategoryName.trim(),
+        description: newCategoryDescription.trim()
+      });
+      
+      const newCategory = response.data;
+      
+      // Add to categories list and select it
+      setCategories([...categories, newCategory]);
+      setCategory(newCategory._id);
+      
+      // Close dialog
+      setNewCategoryDialog(false);
+      setNewCategoryName('');
+      setNewCategoryDescription('');
+      
+      setLoading(false);
+    } catch (err) {
+      console.error('Error creating category:', err);
+      setCategoryError('Failed to create category: ' + (err.response?.data?.message || err.message));
+      setLoading(false);
+    }
+  };
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -169,34 +230,41 @@ const CreateProblemPage = () => {
     setError('');
     
     try {
-      // Convert comma-separated tags to array
-      const tagsArray = tags.split(',')
-        .map(tag => tag.trim())
-        .filter(tag => tag.length > 0);
+      // Prepare form data for image upload
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('category', category);
       
-      let urls = imageUrls;
-      
-      // Upload images to ImgBB if there are any images that haven't been uploaded yet
-      if (images.length > 0 && images.length !== imageUrls.length) {
-        urls = await uploadImagesToImgBB();
+      if (tags) {
+        // Convert comma-separated tags to array
+        const tagsArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag);
+        formData.append('tags', JSON.stringify(tagsArray));
       }
       
-      // Submit to the API with image URLs
-      const response = await axios.post('/api/problems', {
-        title,
-        description,
-        category,
-        tags: tagsArray,
-        imageUrls: urls
+      // Add image files if any
+      images.forEach(image => {
+        formData.append('images', image);
+      });
+      
+      // Add image URLs if any
+      if (imageUrls.length > 0) {
+        formData.append('imageUrls', JSON.stringify(imageUrls));
+      }
+      
+      const response = await axios.post('/api/problems', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       });
       
       setSuccess(true);
       setLoading(false);
       
-      // Redirect to the new problem page
+      // Redirect after a short delay
       setTimeout(() => {
         navigate(`/problems/${response.data.problem._id}`);
-      }, 1500);
+      }, 2000);
     } catch (err) {
       setError('Failed to create problem: ' + (err.response?.data?.message || err.message));
       setLoading(false);
@@ -388,7 +456,7 @@ const CreateProblemPage = () => {
                       value={category}
                       label="Category"
                       onChange={(e) => setCategory(e.target.value)}
-                      disabled={loading || success}
+                      disabled={loading || success || loadingCategories}
                       startAdornment={
                         <InputAdornment position="start">
                           <CategoryIcon color="action" />
@@ -396,11 +464,34 @@ const CreateProblemPage = () => {
                       }
                       sx={{ borderRadius: 2 }}
                     >
-                      {CATEGORIES.map(cat => (
-                        <MenuItem key={cat} value={cat}>{cat}</MenuItem>
-                      ))}
+                      {loadingCategories ? (
+                        <MenuItem value="" disabled>Loading categories...</MenuItem>
+                      ) : (
+                        <>
+                          {categories.map(cat => (
+                            <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
+                          ))}
+                          <MenuItem 
+                            value="create_new"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setNewCategoryDialog(true);
+                            }}
+                            sx={{ 
+                              color: theme.palette.primary.main,
+                              fontWeight: 'bold',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1
+                            }}
+                          >
+                            <AddIcon fontSize="small" />
+                            Create New Category
+                          </MenuItem>
+                        </>
+                      )}
                     </Select>
-                    <FormHelperText>Select the most relevant category</FormHelperText>
+                    <FormHelperText>Select an existing category or create a new one</FormHelperText>
                   </FormControl>
                 </Grid>
                 
@@ -651,6 +742,55 @@ const CreateProblemPage = () => {
           </CardContent>
         </Card>
       </Container>
+      
+      {/* New Category Dialog */}
+      <Dialog open={newCategoryDialog} onClose={() => setNewCategoryDialog(false)}>
+        <DialogTitle>Create New Category</DialogTitle>
+        <DialogContent>
+          {categoryError && <Alert severity="error" sx={{ mb: 2 }}>{categoryError}</Alert>}
+          
+          <TextField
+            autoFocus
+            margin="dense"
+            id="categoryName"
+            label="Category Name"
+            type="text"
+            fullWidth
+            variant="outlined"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+            required
+            inputProps={{ maxLength: 50 }}
+            helperText={`${newCategoryName.length}/50 characters`}
+            sx={{ mb: 2 }}
+          />
+          
+          <TextField
+            margin="dense"
+            id="categoryDescription"
+            label="Description (Optional)"
+            type="text"
+            fullWidth
+            variant="outlined"
+            value={newCategoryDescription}
+            onChange={(e) => setNewCategoryDescription(e.target.value)}
+            multiline
+            rows={2}
+            inputProps={{ maxLength: 200 }}
+            helperText={`${newCategoryDescription.length}/200 characters`}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNewCategoryDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={handleCreateCategory}
+            variant="contained"
+            disabled={!newCategoryName.trim() || loading}
+          >
+            Create
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

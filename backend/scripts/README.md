@@ -40,12 +40,25 @@ Or using npm script:
 npm run seed:knowledge
 ```
 
+### Migrate Categories
+
+Migrates existing problem categories to the new Category model:
+
+```bash
+node scripts/migrateCategoriesData.js
+```
+Or using npm script:
+```bash
+npm run migrate:categories
+```
+
 ## Important Notes
 
 1. The admin creation script should be run first, as other scripts may depend on an admin user existing.
 2. These scripts will clear any existing data in the respective collections before adding new data.
 3. Make sure your MongoDB connection is properly configured in the `.env` file.
 4. These scripts are intended for development and testing environments only, not for production use.
+5. The category migration script should be run after implementing the new Category model.
 
 ## Environment Variables
 

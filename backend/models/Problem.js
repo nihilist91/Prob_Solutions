@@ -21,9 +21,9 @@ const ProblemSchema = new mongoose.Schema({
     trim: true
   }],
   category: {
-    type: String,
-    required: [true, 'Please select a category'],
-    enum: ['Technology', 'Science', 'Mathematics', 'Programming', 'Business', 'Other']
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    required: [true, 'Please select a category']
   },
   tags: [{
     type: String,

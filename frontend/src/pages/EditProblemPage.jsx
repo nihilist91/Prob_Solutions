@@ -4,7 +4,8 @@ import {
   Typography, Box, TextField, Button, Paper, Alert,
   MenuItem, Select, FormControl, InputLabel, FormHelperText,
   Container, Grid, useTheme, alpha, Chip, Card, CardContent,
-  InputAdornment, IconButton, Stack, Badge
+  InputAdornment, IconButton, Stack, Badge, Dialog, DialogTitle,
+  DialogContent, DialogActions
 } from '@mui/material';
 import axios from 'axios';
 
@@ -20,8 +21,10 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import PhotoIcon from '@mui/icons-material/Photo';
 import CloseIcon from '@mui/icons-material/Close';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import AddIcon from '@mui/icons-material/Add';
 
-const CATEGORIES = ['Technology', 'Science', 'Mathematics', 'Programming', 'Business', 'Other'];
+// Remove hardcoded categories
+// const CATEGORIES = ['Technology', 'Science', 'Mathematics', 'Programming', 'Business', 'Other'];
 const STATUSES = ['Open', 'Solved', 'Closed'];
 
 const EditProblemPage = () => {
@@ -41,6 +44,15 @@ const EditProblemPage = () => {
   const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  
+  // New state variables for categories
+  const [categories, setCategories] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [newCategoryDialog, setNewCategoryDialog] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryDescription, setNewCategoryDescription] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  
   const navigate = useNavigate();
   const theme = useTheme();
   const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
@@ -54,16 +66,44 @@ const EditProblemPage = () => {
     }
   }, [IMGBB_API_KEY]);
   
+  // Add new useEffect to fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setLoadingCategories(true);
+        const response = await axios.get('/api/categories');
+        setCategories(response.data);
+        setLoadingCategories(false);
+      } catch (err) {
+        console.error('Error fetching categories:', err);
+        setError('Failed to load categories: ' + (err.response?.data?.message || err.message));
+        setLoadingCategories(false);
+      }
+    };
+    
+    fetchCategories();
+  }, []);
+  
   // Fetch existing problem data
   useEffect(() => {
     const fetchProblem = async () => {
       try {
+        setLoading(true);
         const response = await axios.get(`/api/problems/${id}`);
         const problem = response.data.problem;
         
         setTitle(problem.title);
         setDescription(problem.description);
-        setCategory(problem.category);
+        
+        // Handle category - it could be an object with _id and name or just an id string
+        if (problem.category) {
+          if (typeof problem.category === 'object' && problem.category._id) {
+            setCategory(problem.category._id);
+          } else {
+            setCategory(problem.category);
+          }
+        }
+        
         setStatus(problem.status);
         
         // Join tags array back to comma-separated string
@@ -111,6 +151,41 @@ const EditProblemPage = () => {
       addValidFiles(validFiles);
     } else {
       addValidFiles(selectedFiles);
+    }
+  };
+  
+  // Add function to handle creating a new category
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim()) {
+      setCategoryError('Category name is required');
+      return;
+    }
+    
+    try {
+      setCategoryError('');
+      setLoading(true);
+      
+      const response = await axios.post('/api/categories', {
+        name: newCategoryName.trim(),
+        description: newCategoryDescription.trim()
+      });
+      
+      const newCategory = response.data;
+      
+      // Add to categories list and select it
+      setCategories([...categories, newCategory]);
+      setCategory(newCategory._id);
+      
+      // Close dialog
+      setNewCategoryDialog(false);
+      setNewCategoryName('');
+      setNewCategoryDescription('');
+      
+      setLoading(false);
+    } catch (err) {
+      console.error('Error creating category:', err);
+      setCategoryError('Failed to create category: ' + (err.response?.data?.message || err.message));
+      setLoading(false);
     }
   };
   
@@ -226,10 +301,21 @@ const EditProblemPage = () => {
     setError('');
     
     try {
+      // Prepare form data for image upload
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('category', category);
+      formData.append('status', status);
+      
       // Convert comma-separated tags to array
       const tagsArray = tags.split(',')
         .map(tag => tag.trim())
         .filter(tag => tag.length > 0);
+      formData.append('tags', JSON.stringify(tagsArray));
+      
+      // Specify to keep existing images
+      formData.append('keepExistingImages', 'true');
       
       let urls = imageUrls;
       
@@ -238,19 +324,22 @@ const EditProblemPage = () => {
         urls = await uploadImagesToImgBB();
       }
       
-      // Combine existing image URLs with new uploaded ones
+      // Add image files if any
+      images.forEach(image => {
+        formData.append('images', image);
+      });
+      
+      // Add image URLs if any
       const allImageUrls = [...existingImageUrls, ...urls];
+      if (allImageUrls.length > 0) {
+        formData.append('imageUrls', JSON.stringify(allImageUrls));
+      }
       
       // Submit update to the API
-      await axios.put(`/api/problems/${id}`, {
-        title,
-        description,
-        category,
-        status,
-        tags: tagsArray,
-        imageUrls: allImageUrls,
-        images: existingImages,
-        keepExistingImages: true
+      await axios.put(`/api/problems/${id}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       });
       
       setSuccess(true);
@@ -487,7 +576,7 @@ const EditProblemPage = () => {
                       value={category}
                       label="Category"
                       onChange={(e) => setCategory(e.target.value)}
-                      disabled={loading || success}
+                      disabled={loading || success || loadingCategories}
                       startAdornment={
                         <InputAdornment position="start">
                           <CategoryIcon color="action" />
@@ -495,11 +584,34 @@ const EditProblemPage = () => {
                       }
                       sx={{ borderRadius: 2 }}
                     >
-                      {CATEGORIES.map(cat => (
-                        <MenuItem key={cat} value={cat}>{cat}</MenuItem>
-                      ))}
+                      {loadingCategories ? (
+                        <MenuItem value="" disabled>Loading categories...</MenuItem>
+                      ) : (
+                        <>
+                          {categories.map(cat => (
+                            <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
+                          ))}
+                          <MenuItem 
+                            value="create_new"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setNewCategoryDialog(true);
+                            }}
+                            sx={{ 
+                              color: theme.palette.primary.main,
+                              fontWeight: 'bold',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1
+                            }}
+                          >
+                            <AddIcon fontSize="small" />
+                            Create New Category
+                          </MenuItem>
+                        </>
+                      )}
                     </Select>
-                    <FormHelperText>Select the most relevant category</FormHelperText>
+                    <FormHelperText>Select an existing category or create a new one</FormHelperText>
                   </FormControl>
                 </Grid>
                 
@@ -661,217 +773,62 @@ const EditProblemPage = () => {
                     </Box>
                   </Grid>
                 )}
-                
-                {/* New Images Section */}
-                <Grid item xs={12}>
-                  <Box 
-                    ref={dropZoneRef}
-                    sx={{ 
-                      mt: 2, 
-                      mb: 3, 
-                      p: 2, 
-                      borderRadius: 2, 
-                      border: `1px dashed ${isDragging ? theme.palette.primary.main : theme.palette.divider}`,
-                      backgroundColor: isDragging ? alpha(theme.palette.primary.light, 0.1) : 'transparent',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onDragEnter={handleDragEnter}
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
-                  >
-                    <Typography variant="subtitle1" fontWeight="500" gutterBottom sx={{ ml: 0.5, mb: 2 }}>
-                      Add New Images (Optional)
-                    </Typography>
-                    
-                    {/* Drag & Drop Prompt */}
-                    {images.length === 0 && !isDragging && (
-                      <Box 
-                        onClick={() => document.getElementById('edit-problem-image-upload').click()}
-                        sx={{ 
-                          display: 'flex', 
-                          flexDirection: 'column', 
-                          alignItems: 'center', 
-                          justifyContent: 'center',
-                          p: 3,
-                          mb: 2,
-                          borderRadius: 2,
-                          backgroundColor: alpha(theme.palette.background.default, 0.6),
-                          border: `1px dashed ${theme.palette.divider}`,
-                          cursor: 'pointer',
-                          '&:hover': {
-                            backgroundColor: alpha(theme.palette.primary.light, 0.05),
-                            borderColor: theme.palette.primary.light
-                          }
-                        }}
-                      >
-                        <PhotoIcon sx={{ fontSize: 40, color: 'text.secondary', mb: 1 }} />
-                        <Typography variant="body1" color="text.secondary" align="center">
-                          Drag and drop images here
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
-                          or
-                        </Typography>
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          sx={{ 
-                            mt: 1,
-                            borderRadius: 2, 
-                            borderStyle: 'dashed'
-                          }}
-                        >
-                          Browse Files
-                        </Button>
-                      </Box>
-                    )}
-                    
-                    {/* Upload Button - Now use hidden input with id */}
-                    <input
-                      id="edit-problem-image-upload"
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      hidden
-                      onChange={handleImageChange}
-                    />
-                    
-                    {/* Image Previews - Moved here to ensure visibility */}
-                    {imagesPreviews.length > 0 && (
-                      <Box sx={{ mt: 3, mb: 3 }}>
-                        <Typography variant="subtitle2" sx={{ mb: 2 }}>
-                          Selected Images:
-                        </Typography>
-                        <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 2 }}>
-                          {imagesPreviews.map((preview, index) => (
-                            <Box 
-                              key={index} 
-                              sx={{ 
-                                position: 'relative',
-                                width: 100,
-                                height: 100,
-                                mb: 2
-                              }}
-                            >
-                              <img 
-                                src={preview} 
-                                alt={`Preview ${index + 1}`} 
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover',
-                                  borderRadius: 8,
-                                  border: `1px solid ${theme.palette.divider}`
-                                }}
-                              />
-                              <IconButton
-                                size="small"
-                                onClick={() => removeImage(index)}
-                                sx={{
-                                  position: 'absolute',
-                                  top: -10,
-                                  right: -10,
-                                  bgcolor: theme.palette.background.paper,
-                                  boxShadow: 1,
-                                  '&:hover': {
-                                    bgcolor: theme.palette.error.light,
-                                    color: theme.palette.error.contrastText
-                                  }
-                                }}
-                              >
-                                <CloseIcon fontSize="small" />
-                              </IconButton>
-                            </Box>
-                          ))}
-                        </Stack>
-                        
-                        {/* Manual Upload Button */}
-                        {images.length > 0 && images.length !== imageUrls.length && (
-                          <Button
-                            variant="outlined"
-                            color="primary"
-                            onClick={uploadImagesToImgBB}
-                            startIcon={<CloudUploadIcon />}
-                            disabled={uploadingImages || loading || success}
-                            sx={{ 
-                              mb: 2,
-                              borderRadius: 2,
-                            }}
-                          >
-                            {uploadingImages ? 'Uploading...' : 'Upload to Image Host'}
-                          </Button>
-                        )}
-                      </Box>
-                    )}
-                    
-                    {/* Only show this button when images exist or drag area is not shown */}
-                    {(images.length > 0 || isDragging) && (
-                      <Button
-                        variant="outlined"
-                        component="label"
-                        startIcon={<PhotoIcon />}
-                        sx={{ 
-                          borderRadius: 2, 
-                          py: 1,
-                          borderStyle: 'dashed'
-                        }}
-                        disabled={loading || success || images.length >= 5 || uploadingImages || 
-                                 (existingImages.length + existingImageUrls.length + images.length) >= 5}
-                      >
-                        {images.length === 0 ? 'Upload Images' : 'Add More Images'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          hidden
-                          onChange={handleImageChange}
-                        />
-                      </Button>
-                    )}
-                    
-                    <FormHelperText sx={{ ml: 1.5, mt: 1 }}>
-                      You can upload up to 5 images total (max 5MB each). Supported formats: JPEG, PNG, GIF, WebP.
-                      Images will be hosted on ImgBB.
-                    </FormHelperText>
-                  </Box>
-                </Grid>
-                
-                <Grid item xs={12}>
-                  <Box sx={{ mt: 3, display: 'flex', justifyContent: 'space-between' }}>
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      color="inherit"
-                      startIcon={<CancelIcon />}
-                      onClick={() => navigate(`/problems/${id}`)}
-                      disabled={loading || success || uploadingImages}
-                      sx={{ borderRadius: 2 }}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="contained"
-                      startIcon={<SaveIcon />}
-                      disabled={loading || success || uploadingImages}
-                      sx={{ 
-                        borderRadius: 2,
-                        px: 4,
-                        fontWeight: 600,
-                        boxShadow: `0 4px 12px ${alpha(theme.palette.primary.main, 0.35)}`
-                      }}
-                    >
-                      {loading ? 'Updating...' : 'Update Problem'}
-                    </Button>
-                  </Box>
-                </Grid>
               </Grid>
             </Box>
           </CardContent>
         </Card>
       </Container>
+      
+      {/* New Category Dialog */}
+      <Dialog open={newCategoryDialog} onClose={() => setNewCategoryDialog(false)}>
+        <DialogTitle>Create New Category</DialogTitle>
+        <DialogContent>
+          {categoryError && <Alert severity="error" sx={{ mb: 2 }}>{categoryError}</Alert>}
+          
+          <TextField
+            autoFocus
+            margin="dense"
+            id="categoryName"
+            label="Category Name"
+            type="text"
+            fullWidth
+            variant="outlined"
+            value={newCategoryName}
+            onChange={(e) => setNewCategoryName(e.target.value)}
+            required
+            inputProps={{ maxLength: 50 }}
+            helperText={`${newCategoryName.length}/50 characters`}
+            sx={{ mb: 2 }}
+          />
+          
+          <TextField
+            margin="dense"
+            id="categoryDescription"
+            label="Description (Optional)"
+            type="text"
+            fullWidth
+            variant="outlined"
+            value={newCategoryDescription}
+            onChange={(e) => setNewCategoryDescription(e.target.value)}
+            multiline
+            rows={2}
+            inputProps={{ maxLength: 200 }}
+            helperText={`${newCategoryDescription.length}/200 characters`}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNewCategoryDialog(false)}>Cancel</Button>
+          <Button 
+            onClick={handleCreateCategory}
+            variant="contained"
+            disabled={!newCategoryName.trim() || loading}
+          >
+            Create
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };
 
-export default EditProblemPage; 
+export default EditProblemPage;
