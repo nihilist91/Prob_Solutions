@@ -9,7 +9,8 @@ const path = require('path');
 const userRoutes = require('./routes/userRoutes');
 const problemRoutes = require('./routes/problemRoutes');
 const solutionRoutes = require('./routes/solutionRoutes');
-const resourceRoutes = require('./routes/resourceRoutes'); // Add this line
+const resourceRoutes = require('./routes/resourceRoutes');
+const emailTemplateRoutes = require('./routes/emailTemplateRoutes');
 
 // Initialize express app
 const app = express();
@@ -38,7 +39,8 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/users', userRoutes);
 app.use('/api/problems', problemRoutes);
 app.use('/api/solutions', solutionRoutes);
-app.use('/api/resources', resourceRoutes); // Add this line
+app.use('/api/resources', resourceRoutes);
+app.use('/api/email-templates', emailTemplateRoutes);
 
 // Serve static files from the React frontend app
 const frontendBuildPath = path.join(__dirname, '../frontend/dist');

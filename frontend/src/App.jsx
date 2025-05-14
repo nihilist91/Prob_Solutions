@@ -20,6 +20,7 @@ import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
 import ResourcesPage from './pages/ResourcesPage';
 import AdminResourcesPage from './pages/AdminResourcesPage';
+import EmailTemplatesPage from './pages/EmailTemplatesPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -113,6 +114,11 @@ function App() {
               </AdminRoute>
             } 
           />
+          <Route path="/email-templates" element={
+            <ProtectedRoute>
+              <EmailTemplatesPage />
+            </ProtectedRoute>
+          } />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Box>

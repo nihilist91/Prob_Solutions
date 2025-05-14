@@ -18,6 +18,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LoginIcon from '@mui/icons-material/Login';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import EmailIcon from '@mui/icons-material/Email';
 
 const Header = () => {
   const { isAuthenticated, logout, currentUser } = useAuth();
@@ -53,6 +54,7 @@ const Header = () => {
 
   const authItems = isAuthenticated ? [
     { text: 'Create Problem', path: '/problems/create', icon: <AddIcon /> },
+    { text: 'Email Templates', path: '/email-templates', icon: <EmailIcon /> },
     { text: 'Profile', path: '/profile', icon: <PersonIcon /> }
   ] : [
     { text: 'Login', path: '/login', icon: <LoginIcon /> },
@@ -338,6 +340,20 @@ const Header = () => {
                       }}
                     >
                       Create Problem
+                    </Button>
+                    <Button 
+                      color="primary" 
+                      component={RouterLink} 
+                      to="/email-templates"
+                      variant="outlined"
+                      startIcon={<EmailIcon />}
+                      sx={{ 
+                        mr: 2,
+                        borderRadius: '8px',
+                        textTransform: 'none'
+                      }}
+                    >
+                      Email Templates
                     </Button>
                     <Tooltip title="Account settings">
                       <IconButton onClick={handleMenuOpen} sx={{ p: 0 }}>
