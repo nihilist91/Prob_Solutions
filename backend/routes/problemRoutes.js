@@ -4,7 +4,6 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const Problem = require('../models/Problem');
 const User = require('../models/User');
-const Category = require('../models/Category');
 const upload = require('../utils/fileUpload');
 const path = require('path');
 
@@ -59,7 +58,6 @@ router.get('/', async (req, res) => {
     // Execute query with pagination
     const problems = await Problem.find(query)
       .populate('user', 'username avatar')
-      .populate('category', 'name')
       .sort(sort)
       .limit(parseInt(limit))
       .skip((parseInt(page) - 1) * parseInt(limit));
@@ -86,7 +84,6 @@ router.get('/:id', async (req, res) => {
   try {
     const problem = await Problem.findById(req.params.id)
       .populate('user', 'username avatar bio')
-      .populate('category', 'name description')
       .populate({
         path: 'solutions',
         populate: {
@@ -114,46 +111,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', auth, upload.array('images', 5), async (req, res) => {
   try {
     const { title, description, category, tags, imageUrls } = req.body;
-    
-    // Validate category exists
-    let categoryObj;
-    
-    // Check if we received a category ID or a new category name
-    if (mongoose.Types.ObjectId.isValid(category)) {
-      // Category ID provided
-      categoryObj = await Category.findById(category);
-      if (!categoryObj) {
-        return res.status(404).json({ 
-          success: false, 
-          message: 'Category not found' 
-        });
-      }
-      
-      // Increment category use count
-      await Category.findByIdAndUpdate(category, { $inc: { useCount: 1 } });
-    } else {
-      // New category name provided
-      // First check if a similar category already exists
-      const existingCategory = await Category.findOne({ 
-        name: { $regex: new RegExp(`^${category}$`, 'i') }
-      });
-      
-      if (existingCategory) {
-        // Use existing category
-        categoryObj = existingCategory;
-        await Category.findByIdAndUpdate(existingCategory._id, { $inc: { useCount: 1 } });
-      } else {
-        // Create new category
-        const newCategory = new Category({
-          name: category,
-          description: `Category for ${category} related problems`,
-          createdBy: req.user._id,
-          useCount: 1
-        });
-        
-        categoryObj = await newCategory.save();
-      }
-    }
     
     // Handle uploaded images
     const images = [];
@@ -185,7 +142,7 @@ router.post('/', auth, upload.array('images', 5), async (req, res) => {
     const problem = new Problem({
       title,
       description,
-      category: categoryObj._id,
+      category,
       tags: tags || [],
       images, // Add images array
       imageUrls: parsedImageUrls,
@@ -198,6 +155,13 @@ router.post('/', auth, upload.array('images', 5), async (req, res) => {
     await User.findByIdAndUpdate(req.user._id, {
       $push: { problems: problem._id }
     });
+    
+    // Update category's problem count if it exists
+    const Category = mongoose.model('Category');
+    await Category.findOneAndUpdate(
+      { name: { $regex: new RegExp(`^${category}$`, 'i') } },
+      { $inc: { problemCount: 1 } }
+    );
     
     res.status(201).json({
       success: true,
@@ -225,57 +189,6 @@ router.put('/:id', auth, upload.array('images', 5), async (req, res) => {
     }
     
     const { title, description, category, tags, status, imageUrls } = req.body;
-    
-    // Update category if changed
-    if (category) {
-      // Check if we received a category ID or a new category name
-      let categoryObj;
-      
-      if (mongoose.Types.ObjectId.isValid(category)) {
-        // Category ID provided
-        categoryObj = await Category.findById(category);
-        if (!categoryObj) {
-          return res.status(404).json({ 
-            success: false, 
-            message: 'Category not found' 
-          });
-        }
-        
-        // Only increment count if category is different from current
-        if (!problem.category.equals(categoryObj._id)) {
-          // Increment new category use count
-          await Category.findByIdAndUpdate(categoryObj._id, { $inc: { useCount: 1 } });
-        }
-      } else {
-        // New category name provided
-        // First check if a similar category already exists
-        const existingCategory = await Category.findOne({ 
-          name: { $regex: new RegExp(`^${category}$`, 'i') }
-        });
-        
-        if (existingCategory) {
-          // Use existing category
-          categoryObj = existingCategory;
-          
-          // Only increment count if category is different from current
-          if (!problem.category.equals(existingCategory._id)) {
-            await Category.findByIdAndUpdate(existingCategory._id, { $inc: { useCount: 1 } });
-          }
-        } else {
-          // Create new category
-          const newCategory = new Category({
-            name: category,
-            description: `Category for ${category} related problems`,
-            createdBy: req.user._id,
-            useCount: 1
-          });
-          
-          categoryObj = await newCategory.save();
-        }
-      }
-      
-      problem.category = categoryObj._id;
-    }
     
     // Handle uploaded images
     if (req.files && req.files.length > 0) {
@@ -316,15 +229,37 @@ router.put('/:id', auth, upload.array('images', 5), async (req, res) => {
       }
     }
     
+    // Check if category is changed
+    const oldCategory = problem.category;
+    const isNewCategory = category && category !== oldCategory;
+    
     // Update fields
     if (title) problem.title = title;
     if (description) problem.description = description;
+    if (category) problem.category = category;
     if (tags) problem.tags = tags;
     if (status) problem.status = status;
     
     problem.updatedAt = Date.now();
     
     await problem.save();
+    
+    // If category changed, update both categories' problem counts
+    if (isNewCategory) {
+      const Category = mongoose.model('Category');
+      
+      // Decrement old category count
+      await Category.findOneAndUpdate(
+        { name: { $regex: new RegExp(`^${oldCategory}$`, 'i') } },
+        { $inc: { problemCount: -1 } }
+      );
+      
+      // Increment new category count
+      await Category.findOneAndUpdate(
+        { name: { $regex: new RegExp(`^${category}$`, 'i') } },
+        { $inc: { problemCount: 1 } }
+      );
+    }
     
     res.status(200).json({
       success: true,
@@ -351,13 +286,25 @@ router.delete('/:id', auth, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this problem' });
     }
     
+    // Get the category before deleting
+    const categoryName = problem.category;
+    
     // Remove problem from user's problems array
     await User.findByIdAndUpdate(problem.user, {
       $pull: { problems: problem._id }
     });
     
     // Delete the problem
-    await problem.remove();
+    await Problem.deleteOne({ _id: req.params.id });
+    
+    // Decrement the category's problem count
+    if (categoryName) {
+      const Category = mongoose.model('Category');
+      await Category.findOneAndUpdate(
+        { name: { $regex: new RegExp(`^${categoryName}$`, 'i') } },
+        { $inc: { problemCount: -1 } }
+      );
+    }
     
     res.status(200).json({
       success: true,

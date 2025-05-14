@@ -382,7 +382,7 @@ const AdminResourcesPage = () => {
           }}
         >
           <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}`, fontWeight: 600 }}>
-            {editMode ? 'Edit Resource' : 'Add New Resource'}
+              {editMode ? 'Edit Resource' : 'Add New Resource'}
           </DialogTitle>
           <DialogContent sx={{ pt: 3 }}>
             <Grid container spacing={2}>
@@ -526,7 +526,7 @@ const AdminResourcesPage = () => {
           }}
         >
           <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}`, fontWeight: 600 }}>
-            Confirm Deletion
+              Confirm Deletion
           </DialogTitle>
           <DialogContent sx={{ pt: 3, pb: 1 }}>
             <Typography>

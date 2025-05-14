@@ -5,7 +5,7 @@ import {
   MenuItem, Select, FormControl, InputLabel, FormHelperText,
   Container, Grid, useTheme, alpha, Chip, Card, CardContent,
   InputAdornment, IconButton, Stack, Badge, Dialog, DialogTitle,
-  DialogContent, DialogActions
+  DialogContent, DialogActions, Divider
 } from '@mui/material';
 import axios from 'axios';
 
@@ -37,43 +37,64 @@ const CreateProblemPage = () => {
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
   const theme = useTheme();
-  const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
+  const IMGBB_API_KEY = '811fc4a4149d1620c36c2a44ffa69903'; // Add your ImgBB API key here
   const [isDragging, setIsDragging] = useState(false);
   const dropZoneRef = useRef(null);
   
-  // New state variables for categories
+  // New states for category management
   const [categories, setCategories] = useState([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
-  const [newCategoryDialog, setNewCategoryDialog] = useState(false);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryDescription, setNewCategoryDescription] = useState('');
   const [categoryError, setCategoryError] = useState('');
-  
-  // Check if API key is available
-  useEffect(() => {
-    if (!IMGBB_API_KEY) {
-      setError('Image upload is not configured properly. Please contact the administrator.');
-    }
-  }, [IMGBB_API_KEY]);
-  
-  // Fetch categories when component loads
+  const [categoryLoading, setCategoryLoading] = useState(false);
+
+  // Fetch categories when component mounts
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        setLoadingCategories(true);
         const response = await axios.get('/api/categories');
         setCategories(response.data);
-        setLoadingCategories(false);
       } catch (err) {
         console.error('Error fetching categories:', err);
         setError('Failed to load categories: ' + (err.response?.data?.message || err.message));
-        setLoadingCategories(false);
       }
     };
     
     fetchCategories();
   }, []);
-  
+
+  // Handle new category dialog
+  const handleOpenCategoryDialog = () => {
+    setCategoryDialogOpen(true);
+    setNewCategoryName('');
+    setCategoryError('');
+  };
+
+  const handleCloseCategoryDialog = () => {
+    setCategoryDialogOpen(false);
+  };
+
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim()) {
+      setCategoryError('Category name is required');
+      return;
+    }
+
+    setCategoryLoading(true);
+    setCategoryError('');
+    
+    try {
+      const response = await axios.post('/api/categories', { name: newCategoryName.trim() });
+      setCategories([...categories, response.data]);
+      setCategory(response.data.name);
+      setCategoryDialogOpen(false);
+      setCategoryLoading(false);
+    } catch (err) {
+      setCategoryError('Failed to create category: ' + (err.response?.data?.message || err.message));
+      setCategoryLoading(false);
+    }
+  };
+
   const handleImageChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
     
@@ -183,41 +204,6 @@ const CreateProblemPage = () => {
     });
   };
   
-  // Handle creating a new category
-  const handleCreateCategory = async () => {
-    if (!newCategoryName.trim()) {
-      setCategoryError('Category name is required');
-      return;
-    }
-    
-    try {
-      setCategoryError('');
-      setLoading(true);
-      
-      const response = await axios.post('/api/categories', {
-        name: newCategoryName.trim(),
-        description: newCategoryDescription.trim()
-      });
-      
-      const newCategory = response.data;
-      
-      // Add to categories list and select it
-      setCategories([...categories, newCategory]);
-      setCategory(newCategory._id);
-      
-      // Close dialog
-      setNewCategoryDialog(false);
-      setNewCategoryName('');
-      setNewCategoryDescription('');
-      
-      setLoading(false);
-    } catch (err) {
-      console.error('Error creating category:', err);
-      setCategoryError('Failed to create category: ' + (err.response?.data?.message || err.message));
-      setLoading(false);
-    }
-  };
-  
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -230,41 +216,34 @@ const CreateProblemPage = () => {
     setError('');
     
     try {
-      // Prepare form data for image upload
-      const formData = new FormData();
-      formData.append('title', title);
-      formData.append('description', description);
-      formData.append('category', category);
+      // Convert comma-separated tags to array
+      const tagsArray = tags.split(',')
+        .map(tag => tag.trim())
+        .filter(tag => tag.length > 0);
       
-      if (tags) {
-        // Convert comma-separated tags to array
-        const tagsArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag);
-        formData.append('tags', JSON.stringify(tagsArray));
+      let urls = imageUrls;
+      
+      // Upload images to ImgBB if there are any images that haven't been uploaded yet
+      if (images.length > 0 && images.length !== imageUrls.length) {
+        urls = await uploadImagesToImgBB();
       }
       
-      // Add image files if any
-      images.forEach(image => {
-        formData.append('images', image);
-      });
-      
-      // Add image URLs if any
-      if (imageUrls.length > 0) {
-        formData.append('imageUrls', JSON.stringify(imageUrls));
-      }
-      
-      const response = await axios.post('/api/problems', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+      // Submit to the API with image URLs
+      const response = await axios.post('/api/problems', {
+        title,
+        description,
+        category,
+        tags: tagsArray,
+        imageUrls: urls
       });
       
       setSuccess(true);
       setLoading(false);
       
-      // Redirect after a short delay
+      // Redirect to the new problem page
       setTimeout(() => {
         navigate(`/problems/${response.data.problem._id}`);
-      }, 2000);
+      }, 1500);
     } catch (err) {
       setError('Failed to create problem: ' + (err.response?.data?.message || err.message));
       setLoading(false);
@@ -456,7 +435,7 @@ const CreateProblemPage = () => {
                       value={category}
                       label="Category"
                       onChange={(e) => setCategory(e.target.value)}
-                      disabled={loading || success || loadingCategories}
+                      disabled={loading || success}
                       startAdornment={
                         <InputAdornment position="start">
                           <CategoryIcon color="action" />
@@ -464,34 +443,27 @@ const CreateProblemPage = () => {
                       }
                       sx={{ borderRadius: 2 }}
                     >
-                      {loadingCategories ? (
-                        <MenuItem value="" disabled>Loading categories...</MenuItem>
-                      ) : (
-                        <>
-                          {categories.map(cat => (
-                            <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
-                          ))}
-                          <MenuItem 
-                            value="create_new"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setNewCategoryDialog(true);
-                            }}
-                            sx={{ 
-                              color: theme.palette.primary.main,
-                              fontWeight: 'bold',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 1
-                            }}
-                          >
-                            <AddIcon fontSize="small" />
-                            Create New Category
-                          </MenuItem>
-                        </>
-                      )}
+                      {categories.map(cat => (
+                        <MenuItem key={cat._id} value={cat.name}>{cat.name}</MenuItem>
+                      ))}
+                      <Divider />
+                      <MenuItem 
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleOpenCategoryDialog();
+                        }}
+                        sx={{ 
+                          color: theme.palette.primary.main,
+                          fontWeight: 500,
+                          display: 'flex',
+                          alignItems: 'center' 
+                        }}
+                      >
+                        <AddIcon fontSize="small" sx={{ mr: 1 }} />
+                        Create New Category
+                      </MenuItem>
                     </Select>
-                    <FormHelperText>Select an existing category or create a new one</FormHelperText>
+                    <FormHelperText>Select the most relevant category</FormHelperText>
                   </FormControl>
                 </Grid>
                 
@@ -742,13 +714,24 @@ const CreateProblemPage = () => {
           </CardContent>
         </Card>
       </Container>
-      
-      {/* New Category Dialog */}
-      <Dialog open={newCategoryDialog} onClose={() => setNewCategoryDialog(false)}>
-        <DialogTitle>Create New Category</DialogTitle>
-        <DialogContent>
-          {categoryError && <Alert severity="error" sx={{ mb: 2 }}>{categoryError}</Alert>}
-          
+
+      {/* Dialog for creating a new category */}
+      <Dialog 
+        open={categoryDialogOpen} 
+        onClose={handleCloseCategoryDialog}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{ sx: { borderRadius: 3 } }}
+      >
+        <DialogTitle sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}>
+          Create New Category
+        </DialogTitle>
+        <DialogContent sx={{ pt: 3, pb: 1 }}>
+          {categoryError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {categoryError}
+            </Alert>
+          )}
           <TextField
             autoFocus
             margin="dense"
@@ -759,35 +742,29 @@ const CreateProblemPage = () => {
             variant="outlined"
             value={newCategoryName}
             onChange={(e) => setNewCategoryName(e.target.value)}
-            required
             inputProps={{ maxLength: 50 }}
-            helperText={`${newCategoryName.length}/50 characters`}
-            sx={{ mb: 2 }}
-          />
-          
-          <TextField
-            margin="dense"
-            id="categoryDescription"
-            label="Description (Optional)"
-            type="text"
-            fullWidth
-            variant="outlined"
-            value={newCategoryDescription}
-            onChange={(e) => setNewCategoryDescription(e.target.value)}
-            multiline
-            rows={2}
-            inputProps={{ maxLength: 200 }}
-            helperText={`${newCategoryDescription.length}/200 characters`}
+            sx={{ mt: 1 }}
+            InputProps={{ sx: { borderRadius: 2 } }}
           />
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setNewCategoryDialog(false)}>Cancel</Button>
+        <DialogActions sx={{ px: 3, py: 2 }}>
           <Button 
-            onClick={handleCreateCategory}
-            variant="contained"
-            disabled={!newCategoryName.trim() || loading}
+            onClick={handleCloseCategoryDialog} 
+            disabled={categoryLoading}
+            sx={{ borderRadius: 2 }}
           >
-            Create
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleCreateCategory} 
+            variant="contained"
+            disabled={categoryLoading}
+            sx={{ 
+              borderRadius: 2,
+              px: 3 
+            }}
+          >
+            {categoryLoading ? 'Creating...' : 'Create Category'}
           </Button>
         </DialogActions>
       </Dialog>

@@ -32,7 +32,7 @@ const ProblemListPage = () => {
   const [status, setStatus] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [categories, setCategories] = useState([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   
   const theme = useTheme();
   const navigate = useNavigate();
@@ -69,6 +69,23 @@ const ProblemListPage = () => {
     }
   };
   
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setCategoriesLoading(true);
+        const response = await axios.get('/api/categories');
+        setCategories(response.data);
+        setCategoriesLoading(false);
+      } catch (err) {
+        console.error('Error fetching categories:', err);
+        setCategoriesLoading(false);
+      }
+    };
+    
+    fetchCategories();
+  }, []);
+  
   // Debounce search term to prevent too many API calls
   useEffect(() => {
     const timerId = setTimeout(() => {
@@ -102,22 +119,6 @@ const ProblemListPage = () => {
     
     fetchProblems();
   }, [page, category, status, debouncedSearchTerm]);
-  
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setLoadingCategories(true);
-        const response = await axios.get('/api/categories');
-        setCategories(response.data);
-        setLoadingCategories(false);
-      } catch (err) {
-        console.error('Error fetching categories:', err);
-        setLoadingCategories(false);
-      }
-    };
-    
-    fetchCategories();
-  }, []);
   
   const handlePageChange = (event, value) => {
     setPage(value);
@@ -253,13 +254,9 @@ const ProblemListPage = () => {
                 sx={{ borderRadius: 2 }}
               >
                 <MenuItem value="">All Categories</MenuItem>
-                {loadingCategories ? (
-                  <MenuItem value="" disabled>Loading...</MenuItem>
-                ) : (
-                  categories.map(cat => (
-                    <MenuItem key={cat._id} value={cat._id}>{cat.name}</MenuItem>
-                  ))
-                )}
+                {categories.map(cat => (
+                  <MenuItem key={cat._id} value={cat.name}>{cat.name}</MenuItem>
+                ))}
               </Select>
             </FormControl>
             

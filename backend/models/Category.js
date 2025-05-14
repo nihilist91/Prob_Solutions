@@ -4,34 +4,23 @@ const CategorySchema = new mongoose.Schema({
   name: {
     type: String,
     required: [true, 'Please provide a category name'],
+    unique: true,
     trim: true,
-    maxlength: [50, 'Category name cannot be more than 50 characters'],
-    unique: true
-  },
-  description: {
-    type: String,
-    trim: true,
-    maxlength: [200, 'Description cannot be more than 200 characters']
+    maxlength: [50, 'Category name cannot be more than 50 characters']
   },
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
+    ref: 'User'
   },
-  useCount: {
+  problemCount: {
     type: Number,
     default: 0
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now
   }
 }, {
-  toJSON: { virtuals: true },
-  toObject: { virtuals: true }
+  timestamps: true
 });
 
-// Index for search functionality
-CategorySchema.index({ name: 'text', description: 'text' });
+// Create index for faster searches
+CategorySchema.index({ name: 'text' });
 
 module.exports = mongoose.model('Category', CategorySchema); 

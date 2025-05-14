@@ -132,28 +132,28 @@ const HomePage = () => {
                   
                   {/* Only show Join Now button if user is not authenticated */}
                   {!isAuthenticated && (
-                    <Button 
-                      variant="outlined"
-                      size="large"
-                      component={RouterLink} 
-                      to="/register"
-                      sx={{ 
-                        py: 1.5, 
-                        px: 4, 
-                        fontWeight: 600,
-                        borderRadius: 2,
-                        textTransform: 'none',
-                        fontSize: '1rem',
+                  <Button 
+                    variant="outlined"
+                    size="large"
+                    component={RouterLink} 
+                    to="/register"
+                    sx={{ 
+                      py: 1.5, 
+                      px: 4, 
+                      fontWeight: 600,
+                      borderRadius: 2,
+                      textTransform: 'none',
+                      fontSize: '1rem',
+                      borderColor: '#ffffff',
+                      color: '#ffffff',
+                      '&:hover': {
                         borderColor: '#ffffff',
-                        color: '#ffffff',
-                        '&:hover': {
-                          borderColor: '#ffffff',
-                          bgcolor: alpha('#ffffff', 0.1),
-                        }
-                      }}
-                    >
-                      Join Now
-                    </Button>
+                        bgcolor: alpha('#ffffff', 0.1),
+                      }
+                    }}
+                  >
+                    Join Now
+                  </Button>
                   )}
                 </Box>
               </Box>
@@ -675,23 +675,23 @@ const HomePage = () => {
           <Box sx={{ textAlign: 'center', mt: 8 }}>
             {/* Only show Get Started Now button if user is not authenticated */}
             {!isAuthenticated ? (
-              <Button 
-                variant="contained"
-                size="large"
-                component={RouterLink}
-                to="/register"
-                endIcon={<ArrowForwardIcon />}
-                sx={{ 
-                  py: 1.5,
-                  px: 4,
-                  borderRadius: 2,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  fontSize: '1rem'
-                }}
-              >
-                Get Started Now
-              </Button>
+            <Button 
+              variant="contained"
+              size="large"
+              component={RouterLink}
+              to="/register"
+              endIcon={<ArrowForwardIcon />}
+              sx={{ 
+                py: 1.5,
+                px: 4,
+                borderRadius: 2,
+                fontWeight: 600,
+                textTransform: 'none',
+                fontSize: '1rem'
+              }}
+            >
+              Get Started Now
+            </Button>
             ) : (
               <Button 
                 variant="contained"
