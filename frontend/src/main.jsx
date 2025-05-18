@@ -43,11 +43,41 @@ const theme = createTheme({
 
 // Set Axios default base URL based on environment
 if (import.meta.env.MODE === 'production') {
-  // When deployed as single app, use relative URL
-  axios.defaults.baseURL = '';
+  // When in production, use a fallback or deployed backend URL
+  // Ideally this would be set via environment variables
+  axios.defaults.baseURL = 'https://prob-solutions-api.onrender.com';
   
-  // Log for debugging
-  console.log('Running in production mode with integrated backend');
+  // Fallback handling for API calls
+  axios.interceptors.response.use(response => response, error => {
+    // If API is unreachable, provide mock data or handle gracefully
+    console.error('API Error:', error);
+    
+    // Check if error is a network error (API unreachable)
+    if (!error.response) {
+      // Return mock data for certain endpoints
+      const url = error.config.url;
+      
+      // Show error message to user
+      console.log(`API at ${axios.defaults.baseURL} is unavailable. Using fallback data.`);
+      
+      // Return a resolved promise with mock data
+      if (url.includes('/api/problems')) {
+        return Promise.resolve({ 
+          data: { problems: [], message: 'Using offline data (API unavailable)' } 
+        });
+      }
+      
+      if (url.includes('/api/users/me')) {
+        // For auth endpoints, redirect to login
+        window.location.href = '/login';
+        return Promise.reject(error);
+      }
+    }
+    
+    return Promise.reject(error);
+  });
+  
+  console.log('Running in production mode with external backend');
 } else {
   // In development, use the proxy configured in vite.config.js
   axios.defaults.baseURL = '';
