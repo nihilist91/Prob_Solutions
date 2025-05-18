@@ -44,7 +44,7 @@ const theme = createTheme({
 // Set Axios default base URL based on environment
 if (import.meta.env.MODE === 'production') {
   // When deployed as single app, use relative URL
-  axios.defaults.baseURL = '';
+  axios.defaults.baseURL = 'https://prob-solutions.onrender.com';
   
   // Log for debugging
   console.log('Running in production mode with integrated backend');

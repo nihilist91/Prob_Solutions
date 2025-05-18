@@ -24,7 +24,7 @@ app.use(cors({
   origin: [
     'https://prob-solutions-frontend.onrender.com',
     'https://prob-solutions.onrender.com',
-    'https://prob-solutions-api.onrender.com',
+    'https://prob-solutions.onrender.com',
     'http://localhost:3000'
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
