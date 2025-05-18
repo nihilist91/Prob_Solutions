@@ -25,8 +25,6 @@ app.use(cors({
     'https://prob-solutions-frontend.onrender.com',
     'https://prob-solutions.onrender.com',
     'https://problem-solutions-platform.windsurf.build',
-    'https://prob-solutions-frontend.railway.app',
-    'https://prob-solutions-platform.railway.app',
     'http://localhost:3000'
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
