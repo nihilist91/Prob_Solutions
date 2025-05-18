@@ -1,5 +1,5 @@
 [build]
-  command = "pm install && cd backend && npm install"
+  command = "npm install && cd backend && npm install"
   publish = "."
   
 [functions]
