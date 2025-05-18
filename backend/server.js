@@ -25,7 +25,8 @@ app.use(cors({
     'https://prob-solutions-frontend.onrender.com',
     'https://prob-solutions.onrender.com',
     'https://problem-solutions-platform.windsurf.build',
-    'http://localhost:3000'
+    'http://localhost:3000',
+    'https://prob-solutions.up.railway.app'
   ],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -48,14 +49,14 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/categories', categoryRoutes);
 
-// Serve static files from the React frontend app
-const frontendBuildPath = path.join(__dirname, '../frontend/dist');
-app.use(express.static(frontendBuildPath));
-
 // API info route
 app.get('/api', (req, res) => {
   res.send('Problem Solutions API is running...');
 });
+
+// Serve static files from the React frontend app
+const frontendBuildPath = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendBuildPath));
 
 // Serve React app for any other routes (must be after API routes)
 app.get('*', (req, res) => {
