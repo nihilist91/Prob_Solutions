@@ -23,6 +23,8 @@ export default defineConfig({
     outDir: 'dist',
     assetsDir: 'assets',
     emptyOutDir: true,
-    sourcemap: false
+    sourcemap: false,
+    // Use relative paths for assets
+    base: './'
   }
 });
