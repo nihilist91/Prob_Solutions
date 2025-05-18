@@ -19,6 +19,7 @@
     "react-router-dom": "^6.14.2",
     "react-syntax-highlighter": "^15.5.0",
     "recharts": "^2.15.3",
+    "serve": "^14.2.1",
     "vite": "^4.4.9"
   },
   "scripts": {

@@ -43,11 +43,12 @@ const theme = createTheme({
 
 // Set Axios default base URL based on environment
 if (import.meta.env.MODE === 'production') {
-  // When deployed as single app, use relative URL
-  axios.defaults.baseURL = 'https://prob-solutions.onrender.com';
+  // Check for Railway environment variable
+  const railwayBackendUrl = import.meta.env.VITE_BACKEND_URL || 'https://prob-solutions-backend.railway.app';
+  axios.defaults.baseURL = railwayBackendUrl;
   
   // Log for debugging
-  console.log('Running in production mode with integrated backend');
+  console.log(`Running in production mode with backend at: ${railwayBackendUrl}`);
 } else {
   // In development, use the proxy configured in vite.config.js
   axios.defaults.baseURL = '';
