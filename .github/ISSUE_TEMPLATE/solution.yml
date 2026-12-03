@@ -1,0 +1,83 @@
+name: Proposer une solution
+description: Partagez un problème que vous avez résolu. Il sera relu puis publié sur le site.
+title: "Solution : "
+labels: ["proposition"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de partager ! Écrivez simplement, comme à un collègue au téléphone.
+        ⚠️ **Le site est public** : pas de mot de passe, d'adresse IP interne, de nom de machine ni de donnée de contribuable. Floutez vos captures.
+        Le **titre** de cette fiche devient le titre du guide : décrivez le problème tel qu'il apparaît à l'écran.
+  - type: dropdown
+    id: categorie
+    attributes:
+      label: Catégorie
+      options:
+        - Navigateurs & certificats
+        - Java & applets
+        - Applications métier
+        - Réseau & connexion
+        - Imprimantes & scanners
+        - Postes de travail
+    validations:
+      required: true
+  - type: input
+    id: codes
+    attributes:
+      label: Code(s) d'erreur affiché(s)
+      description: Exactement comme à l'écran. Plusieurs codes séparés par des virgules.
+      placeholder: SEC_ERROR_UNKNOWN_ISSUER
+  - type: textarea
+    id: resume
+    attributes:
+      label: En une phrase
+      description: La cause et la solution, en résumé.
+      placeholder: Le fichier des exceptions du profil Firefox est abîmé ; il suffit de le renommer.
+    validations:
+      required: true
+  - type: textarea
+    id: symptome
+    attributes:
+      label: Symptôme
+      description: Ce qu'on voit à l'écran. Vous pouvez coller une capture (floutée).
+    validations:
+      required: true
+  - type: textarea
+    id: cause
+    attributes:
+      label: Cause
+      description: Pourquoi ça arrive, si vous le savez.
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution
+      description: Une étape par ligne, dans l'ordre.
+      placeholder: |
+        1. Ouvrir…
+        2. Cliquer sur…
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Vérification
+      description: Comment être sûr que c'est réglé.
+  - type: dropdown
+    id: niveau
+    attributes:
+      label: Niveau
+      options: [facile, moyen, avancé]
+  - type: input
+    id: duree
+    attributes:
+      label: Durée approximative
+      placeholder: 5 min
+  - type: input
+    id: auteur
+    attributes:
+      label: Votre pseudo (facultatif)
+  - type: input
+    id: ville
+    attributes:
+      label: Votre ville (facultatif)

@@ -1,0 +1,8 @@
+[
+  { "slug": "navigateurs-certificats", "label": "Navigateurs & certificats", "description": "Firefox, Chrome, exceptions de sécurité, certificats racine.", "icon": "shield" },
+  { "slug": "java", "label": "Java & applets", "description": "Plugin Java, ancien Firefox, sécurité Java, applets métier.", "icon": "coffee" },
+  { "slug": "applications", "label": "Applications métier", "description": "Accès, erreurs et astuces sur les applications utilisées au poste.", "icon": "grid" },
+  { "slug": "reseau", "label": "Réseau & connexion", "description": "Câblage, IP, DNS, proxy, accès aux serveurs.", "icon": "network" },
+  { "slug": "impression", "label": "Imprimantes & scanners", "description": "Pilotes, files d'attente, scanners de documents.", "icon": "printer" },
+  { "slug": "postes", "label": "Postes de travail", "description": "Windows, comptes, sessions, maintenance des PC.", "icon": "monitor" }
+]

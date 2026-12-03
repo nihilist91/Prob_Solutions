@@ -1,51 +1,41 @@
-# Problem Solutions Platform
+# Relais IT
 
-A web application for sharing and exploring problems and solutions. This platform allows users to post problems, submit solutions, and search through existing content.
+La base de connaissances partagée des informaticiens des postes comptables : guides, solutions, codes d'erreur et liens utiles.
 
-## Features
+**Site :** https://nihilist91.github.io/Prob_Solutions/
 
-- User authentication (sign up, login, logout)
-- Problem posting with categories and tags
-- Solution submission for problems
-- Search and filter functionality
-- Responsive design for all devices
-- Upvoting/downvoting solutions
-- User profiles
+Site 100 % statique ([Astro](https://astro.build) + [Starlight](https://starlight.astro.build)), hébergé gratuitement sur GitHub Pages : pas de serveur, pas de base de données, rien qui s'endort.
 
-## Project Structure
+## Ce qu'il y a dedans
 
-- `/frontend`: React-based frontend application
-- `/backend`: Node.js/Express backend API
-- `/database`: Database schema and migrations
+- **Recherche instantanée** par message ou code d'erreur (accueil + <kbd>Ctrl K</kbd> partout).
+- **Codes d'erreur** : index généré automatiquement à partir des guides.
+- **Diagnostic express** : quelques questions qui mènent au bon guide (`src/data/diagnostics.ts`).
+- **Liens utiles** : toutes les applications du poste (`src/data/liens.ts`).
+- **Proposer une solution** : un formulaire GitHub ; une fois relu, il devient un guide publié automatiquement.
 
-## Getting Started
+## Publier une proposition (mainteneur)
 
-### Prerequisites
+1. Un collègue remplit [Proposer une solution](https://github.com/nihilist91/Prob_Solutions/issues/new?template=solution.yml).
+2. Relisez la fiche (pas de mot de passe, d'IP interne, de donnée sensible). Corrigez-la si besoin.
+3. Ajoutez le label **`publier`** : le guide est créé dans la bonne catégorie, le site se redéploie et la fiche est fermée avec le lien.
 
-- Node.js (v14 or higher)
-- npm or yarn
-- MongoDB (local or cloud instance)
+## Ajouter un guide à la main
 
-### Installation
+Créez `src/content/docs/guides/<catégorie>/<nom>.md` (modèle : [Écrire un guide](src/content/docs/aide/ecrire-un-guide.md)). Les catégories sont dans `src/data/categories.json` ; une catégorie apparaît dans le menu dès qu'elle contient un guide.
 
-1. Clone the repository
-2. Install dependencies for both frontend and backend:
-   ```
-   cd frontend && npm install
-   cd ../backend && npm install
-   ```
-3. Set up environment variables (see `.env.example` files)
-4. Start the development servers:
-   ```
-   # In the backend directory
-   npm run dev
-   
-   # In the frontend directory
-   npm run dev
-   ```
+## En local
 
-## Technologies Used
+```bash
+npm install
+npm run dev      # http://localhost:4321/Prob_Solutions/
+npm run build    # site dans dist/
+```
 
-- **Frontend**: React, React Router, Axios, Tailwind CSS
-- **Backend**: Node.js, Express, MongoDB, Mongoose
-- **Authentication**: JWT (JSON Web Tokens)
+## Mise en ligne (une seule fois)
+
+1. **Settings → Pages → Build and deployment → Source : GitHub Actions.**
+2. **Settings → Actions → General → Workflow permissions : Read and write.**
+3. Créez le label `publier` (onglet Issues → Labels).
+
+Si le dépôt est renommé, changez `BASE` dans `astro.config.mjs`.

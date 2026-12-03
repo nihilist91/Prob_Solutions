@@ -1,0 +1,69 @@
+---
+title: L'exception de sécurité ne s'enregistre pas (ancien Firefox)
+description: Le bouton « Confirmer l'exception de sécurité » reste bloqué quand « Conserver de façon permanente » est cochée. Cause et solution en 5 minutes.
+codes: [SEC_ERROR_UNKNOWN_ISSUER]
+duree: 5 min
+niveau: facile
+concerne: [Ancien Firefox (Java), pxpce]
+auteur: nihilist91
+ville: Assa
+sidebar:
+  label: Exception de sécurité bloquée
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Diagnostic from '../../../../components/Diagnostic.astro';
+
+Le fichier qui garde les exceptions permanentes, `cert_override.txt`, est abîmé ou verrouillé dans le profil Firefox du poste. Il suffit de le renommer pour que Firefox en recrée un propre.
+
+## Symptôme
+
+Sur l'ancien Firefox (celui qu'on garde pour le plugin Java), un site comme **pxpce.tgr.gov.ma** affiche « La connexion n'est pas sécurisée » avec le code `SEC_ERROR_UNKNOWN_ISSUER`.
+
+- Dans la fenêtre « Ajout d'une exception de sécurité », le bouton **Confirmer l'exception de sécurité** reste bloqué si la case **Conserver cette exception de façon permanente** est cochée.
+- Si on décoche la case, ça marche, mais l'avertissement revient à chaque redémarrage.
+- Sur un autre poste, la même manipulation fonctionne : le problème vient du profil Firefox du poste, pas du site.
+
+## Cause
+
+Firefox n'arrive pas à écrire dans `cert_override.txt`, le fichier du profil qui stocke les exceptions permanentes. Sans la case cochée, l'exception reste seulement en mémoire, d'où le retour de l'avertissement au redémarrage.
+
+## Solution
+
+1. Dans l'ancien Firefox, tapez `about:support` dans la barre d'adresse.
+2. Dans la ligne **Dossier de profil**, cliquez sur **Ouvrir le dossier**.
+3. **Fermez complètement Firefox** (gardez l'explorateur Windows ouvert).
+4. Renommez `cert_override.txt` en `cert_override.old`.
+5. Rouvrez Firefox et retournez sur le site.
+6. Cliquez sur **Ajouter une exception…**, laissez **Conserver cette exception de façon permanente** cochée, puis **Confirmer l'exception de sécurité**.
+
+Firefox recrée un `cert_override.txt` propre et y enregistre l'exception.
+
+<Aside type="danger" title="Ne touchez pas à cert8.db">
+Ce fichier contient les certificats personnels (onglet « Vos certificats »). S'il est renommé, ils disparaissent de Firefox.
+
+Si c'est déjà fait : fermez Firefox, supprimez le nouveau `cert8.db` créé par Firefox, renommez `cert8.old` en `cert8.db`, puis rouvrez Firefox. Rien n'est perdu.
+</Aside>
+
+## Vérification
+
+- Fermez complètement Firefox, rouvrez-le et retournez sur le site : l'avertissement ne doit plus apparaître.
+- Vérifiez que vos certificats sont toujours là : **Options → Avancé → Certificats → Afficher les certificats**.
+- Supprimez ensuite `cert_override.old` du dossier du profil.
+
+## Solution durable : importer le certificat racine
+
+Plutôt qu'une exception site par site, importez le certificat racine de l'autorité qui a émis le certificat du site. L'avertissement disparaît alors pour tous les sites concernés.
+
+1. Dans la fenêtre d'avertissement, cliquez sur **Voir…** puis sur l'onglet **Détails**.
+2. Sélectionnez le certificat tout en haut de la hiérarchie et cliquez sur **Exporter…** (format `.crt`). Si la hiérarchie ne montre que le certificat du site lui-même, le serveur n'envoie pas la chaîne complète : il faut alors récupérer le certificat racine auprès de l'équipe qui gère le serveur.
+3. Allez dans **Options → Avancé → Certificats → Afficher les certificats → Autorités → Importer…**.
+4. Choisissez le fichier, puis cochez **Confirmer cette AC pour identifier des sites web**.
+
+<Aside title="Pourquoi garder l'ancien Firefox ?">
+Le plugin Java ne fonctionne que sur les anciennes versions de Firefox. Les versions récentes, Developer Edition comprise, ne prennent plus en charge ces plugins (NPAPI) et on ne peut pas les réactiver.
+</Aside>
+
+## Ce n'est pas votre cas ?
+
+<Diagnostic id="connexion-non-securisee" />

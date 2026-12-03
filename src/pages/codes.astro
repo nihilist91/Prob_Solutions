@@ -1,0 +1,102 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
+import { url } from '../data/site';
+
+const docs = await getCollection('docs');
+const index = new Map<string, { titre: string; href: string }[]>();
+for (const d of docs) {
+	for (const code of d.data.codes ?? []) {
+		const list = index.get(code) ?? [];
+		list.push({ titre: d.data.title, href: url(`/${d.id}/`) });
+		index.set(code, list);
+	}
+}
+const codes = [...index.entries()].sort(([a], [b]) => a.localeCompare(b));
+---
+
+<StarlightPage
+	frontmatter={{
+		title: "Codes d'erreur",
+		description: "Tous les codes d'erreur documentés, avec le guide qui les résout.",
+		tableOfContents: false,
+	}}
+>
+	<p>Recopiez le code affiché à l'écran pour trouver le guide correspondant. {codes.length} code{codes.length > 1 ? 's' : ''} documenté{codes.length > 1 ? 's' : ''}.</p>
+	<div class="not-content">
+		<input id="filtre" class="filtre" type="search" placeholder="Filtrer, ex. SEC_ERROR…" autocomplete="off" spellcheck="false" />
+		<ul class="codes">
+			{
+				codes.map(([code, guides]) => (
+					<li id={code} data-code={code.toLowerCase()}>
+						<code class="code">{code}</code>
+						<span class="guides">
+							{guides.map((g) => (
+								<a href={g.href}>{g.titre}</a>
+							))}
+						</span>
+					</li>
+				))
+			}
+		</ul>
+		<p id="aucun" class="aucun" hidden>Aucun code ne correspond. <a href="https://github.com/nihilist91/Prob_Solutions/issues/new?template=solution.yml">Proposez une solution</a>.</p>
+	</div>
+</StarlightPage>
+
+<script>
+	const input = document.getElementById('filtre') as HTMLInputElement;
+	const items = [...document.querySelectorAll<HTMLLIElement>('.codes li')];
+	const aucun = document.getElementById('aucun')!;
+	const filtrer = () => {
+		const q = input.value.trim().toLowerCase();
+		let n = 0;
+		for (const li of items) {
+			const ok = !q || li.dataset.code!.includes(q);
+			li.hidden = !ok;
+			if (ok) n++;
+		}
+		aucun.hidden = n > 0;
+	};
+	input.addEventListener('input', filtrer);
+	const h = decodeURIComponent(location.hash.slice(1));
+	if (h) document.getElementById(h)?.classList.add('cible');
+</script>
+
+<style>
+	.filtre {
+		width: 100%;
+		font: inherit;
+		font-family: var(--sl-font-mono);
+		padding: 0.75rem 1rem;
+		border-radius: var(--ri-radius);
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-gray-6);
+		color: var(--sl-color-white);
+		margin-block: 1rem;
+	}
+	.filtre:focus { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; }
+	.codes { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+	.codes li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1rem;
+		align-items: baseline;
+		padding: 0.85rem 1rem;
+		border-radius: var(--ri-radius);
+		border: 1px solid var(--ri-border);
+		background: var(--sl-color-gray-6);
+		scroll-margin-top: 6rem;
+	}
+	.codes li.cible { border-color: var(--sl-color-accent); box-shadow: 0 0 0 3px var(--ri-glow); }
+	.code {
+		font-family: var(--sl-font-mono);
+		font-weight: 600;
+		color: var(--sl-color-accent-high);
+		background: var(--sl-color-accent-low);
+		padding: 0.15rem 0.5rem;
+		border-radius: 6px;
+	}
+	.guides { display: grid; gap: 0.2rem; }
+	.guides a { color: var(--sl-color-white); font-weight: 600; }
+	.aucun { color: var(--sl-color-gray-3); }
+</style>
