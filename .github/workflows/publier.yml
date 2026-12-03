@@ -1,0 +1,54 @@
+name: Publier une proposition
+
+# Ajoutez le label « publier » sur une fiche « Proposer une solution » relue :
+# le guide est créé, commité sur master, le site est redéployé et la fiche est fermée.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  publier:
+    if: github.event.label.name == 'publier'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: guide
+        name: Générer le guide
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+        run: node scripts/issue-vers-guide.mjs
+      - name: Commiter
+        env:
+          CHEMIN: ${{ steps.guide.outputs.chemin }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "relais-it[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$CHEMIN"
+          git commit -m "Nouveau guide : fiche #$NUMERO"
+          git push
+      - name: Redéployer le site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref master
+      - name: Répondre et fermer la fiche
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGE: ${{ steps.guide.outputs.page }}
+          NUMERO: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$NUMERO" --body "Merci ! Le guide est publié, il sera en ligne dans 1 à 2 minutes : https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/$PAGE"
+          gh issue close "$NUMERO"

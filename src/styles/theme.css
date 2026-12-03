@@ -1,0 +1,151 @@
+/* ───────────────────────── Relais IT — thème ───────────────────────── */
+
+:root {
+	--sl-font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+	/* Couleurs de marque */
+	--ri-teal: #14b8a6;
+	--ri-teal-deep: #0f766e;
+	--ri-amber: #f59e0b;
+	--ri-radius: 14px;
+	--ri-radius-lg: 22px;
+}
+
+/* Thème sombre (par défaut) */
+:root,
+::backdrop {
+	--sl-color-accent-low: #0b3b37;
+	--sl-color-accent: #14b8a6;
+	--sl-color-accent-high: #99f6e4;
+	--sl-color-white: #ffffff;
+	--sl-color-gray-1: #e6edf0;
+	--sl-color-gray-2: #c3ced3;
+	--sl-color-gray-3: #8b9ba3;
+	--sl-color-gray-4: #556870;
+	--sl-color-gray-5: #34444b;
+	--sl-color-gray-6: #1c2a30;
+	--sl-color-black: #0e171b;
+
+	--ri-surface: #13212688;
+	--ri-surface-solid: #132126;
+	--ri-border: #ffffff14;
+	--ri-glow: #14b8a633;
+}
+
+/* Thème clair */
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+	--sl-color-accent-low: #ccfbf1;
+	--sl-color-accent: #0f766e;
+	--sl-color-accent-high: #134e4a;
+	--sl-color-white: #0e171b;
+	--sl-color-gray-1: #1c2a30;
+	--sl-color-gray-2: #34444b;
+	--sl-color-gray-3: #556870;
+	--sl-color-gray-4: #8b9ba3;
+	--sl-color-gray-5: #c3ced3;
+	--sl-color-gray-6: #e9f0f1;
+	--sl-color-gray-7: #f4f8f8;
+	--sl-color-black: #ffffff;
+
+	--ri-surface: #ffffffcc;
+	--ri-surface-solid: #ffffff;
+	--ri-border: #0e171b14;
+	--ri-glow: #0f766e22;
+}
+
+/* Typographie */
+:root {
+	--sl-line-height-headings: 1.15;
+}
+.sl-markdown-content :is(h2, h3) {
+	letter-spacing: -0.015em;
+}
+h1 {
+	letter-spacing: -0.03em;
+}
+
+/* Barre du haut : léger effet verre */
+.header {
+	backdrop-filter: saturate(160%) blur(10px);
+	background-color: color-mix(in srgb, var(--sl-color-black) 82%, transparent) !important;
+}
+
+/* Liens dans le contenu */
+.sl-markdown-content a:not(:where(.not-content *)) {
+	text-underline-offset: 0.2em;
+	text-decoration-thickness: 1px;
+}
+
+/* Étapes numérotées : pastilles */
+.sl-markdown-content ol:not(:where(.not-content *)) {
+	counter-reset: etape;
+	list-style: none;
+	padding-inline-start: 0;
+}
+.sl-markdown-content ol:not(:where(.not-content *)) > li {
+	counter-increment: etape;
+	position: relative;
+	padding-inline-start: 2.6rem;
+	margin-block: 0.85rem;
+}
+.sl-markdown-content ol:not(:where(.not-content *)) > li::before {
+	content: counter(etape);
+	position: absolute;
+	inset-inline-start: 0;
+	top: 0.05rem;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	font-size: 0.85rem;
+	font-weight: 700;
+	color: var(--sl-color-black);
+	background: var(--sl-color-accent);
+}
+
+/* Code en ligne */
+.sl-markdown-content :not(pre) > code {
+	border-radius: 6px;
+	padding: 0.1em 0.4em;
+}
+
+/* Touches clavier */
+kbd {
+	font-family: var(--sl-font-mono);
+	font-size: 0.8em;
+	padding: 0.1em 0.45em;
+	border: 1px solid var(--sl-color-gray-4);
+	border-bottom-width: 3px;
+	border-radius: 6px;
+	background: var(--sl-color-gray-6);
+}
+
+/* Utilitaires partagés */
+.ri-card {
+	background: var(--ri-surface);
+	border: 1px solid var(--ri-border);
+	border-radius: var(--ri-radius);
+}
+.ri-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.2rem 0.65rem;
+	border-radius: 999px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	border: 1px solid var(--ri-border);
+	background: var(--sl-color-gray-6);
+	color: var(--sl-color-gray-2);
+	text-decoration: none;
+}
+.ri-chip--code {
+	font-family: var(--sl-font-mono);
+	font-weight: 500;
+	color: var(--sl-color-accent-high);
+	background: var(--sl-color-accent-low);
+	border-color: transparent;
+}

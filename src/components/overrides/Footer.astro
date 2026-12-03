@@ -1,0 +1,82 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { PROPOSER_URL, SIGNALER_URL } from '../../data/site';
+
+const route = Astro.locals.starlightRoute;
+const isGuide = route.id.startsWith('guides/');
+---
+
+{
+	route.entry.data.template !== 'splash' && (
+		<aside class="cta not-content">
+			<div>
+				<p class="cta-title">{isGuide ? 'Ce guide vous a aidé ?' : 'Vous avez résolu un problème ?'}</p>
+				<p class="cta-text">
+					{isGuide
+						? 'Une étape a changé ou ne marche pas chez vous ? Signalez-le pour que tout le monde en profite.'
+						: 'Partagez la solution : elle servira aux collègues des autres villes.'}
+				</p>
+			</div>
+			<div class="cta-actions">
+				{isGuide && (
+					<a class="btn ghost" href={SIGNALER_URL(route.entry.data.title)}>
+						Signaler une correction
+					</a>
+				)}
+				<a class="btn" href={PROPOSER_URL}>
+					Proposer une solution
+				</a>
+			</div>
+		</aside>
+	)
+}
+<Default />
+
+<style>
+	.cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-top: 3rem;
+		padding: 1.25rem 1.4rem;
+		border-radius: var(--ri-radius);
+		border: 1px solid var(--ri-border);
+		background:
+			radial-gradient(120% 140% at 0% 0%, var(--ri-glow), transparent 60%),
+			var(--sl-color-gray-6);
+	}
+	.cta-title {
+		font-weight: 700;
+		color: var(--sl-color-white);
+		margin: 0;
+	}
+	.cta-text {
+		margin: 0.2rem 0 0;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+		max-width: 46ch;
+	}
+	.cta-actions {
+		display: flex;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+	}
+	.btn {
+		padding: 0.55rem 1rem;
+		border-radius: 999px;
+		font-weight: 700;
+		font-size: var(--sl-text-sm);
+		text-decoration: none;
+		background: var(--sl-color-accent);
+		color: var(--sl-color-black);
+		border: 1px solid var(--sl-color-accent);
+	}
+	.btn.ghost {
+		background: transparent;
+		color: var(--sl-color-white);
+		border-color: var(--sl-color-gray-4);
+	}
+	.btn:hover { filter: brightness(1.08); }
+</style>

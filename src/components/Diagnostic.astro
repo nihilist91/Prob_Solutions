@@ -1,0 +1,242 @@
+---
+import { diagnostics } from '../data/diagnostics';
+import { PROPOSER_URL } from '../data/site';
+
+interface Props {
+	id: string;
+}
+const diag = diagnostics.find((d) => d.id === Astro.props.id);
+if (!diag) throw new Error(`Diagnostic inconnu : ${Astro.props.id}`);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<ri-diagnostic
+	class="diag not-content"
+	data-tree={JSON.stringify(diag)}
+	data-base={base}
+	data-proposer={PROPOSER_URL}
+>
+	<div class="diag-head">
+		<span class="diag-badge">Diagnostic express</span>
+		<span class="diag-title">{diag.titre}</span>
+	</div>
+	<div class="diag-trail" aria-live="polite"></div>
+	<div class="diag-body"></div>
+	<noscript><p>Activez JavaScript pour utiliser le diagnostic interactif.</p></noscript>
+</ri-diagnostic>
+
+<script>
+	type Noeud =
+		| { question: string; aide?: string; options: { label: string; suivant: string }[] }
+		| { resultat: string; texte: string; guide?: string; proposer?: boolean };
+
+	class RiDiagnostic extends HTMLElement {
+		tree!: { depart: string; noeuds: Record<string, Noeud> };
+		history: { id: string; choix?: string }[] = [];
+
+		connectedCallback() {
+			this.tree = JSON.parse(this.dataset.tree!);
+			this.go(this.tree.depart);
+		}
+
+		go(id: string, choix?: string) {
+			if (choix && this.history.length) this.history[this.history.length - 1].choix = choix;
+			this.history.push({ id });
+			this.render();
+		}
+
+		back(index: number) {
+			this.history = this.history.slice(0, index + 1);
+			delete this.history[index].choix;
+			this.render();
+		}
+
+		el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+			const e = document.createElement(tag);
+			if (cls) e.className = cls;
+			if (text) e.textContent = text;
+			return e;
+		}
+
+		render() {
+			const trail = this.querySelector('.diag-trail')!;
+			const body = this.querySelector('.diag-body')!;
+			trail.replaceChildren();
+			this.history.slice(0, -1).forEach((h, i) => {
+				const b = this.el('button', 'diag-step', h.choix);
+				b.type = 'button';
+				b.title = 'Revenir à cette étape';
+				b.addEventListener('click', () => this.back(i));
+				trail.append(b);
+			});
+
+			const { id } = this.history[this.history.length - 1];
+			const n = this.tree.noeuds[id];
+			const box = this.el('div', 'diag-card');
+
+			if ('question' in n) {
+				box.append(this.el('p', 'diag-q', n.question));
+				if (n.aide) box.append(this.el('p', 'diag-aide', n.aide));
+				const list = this.el('div', 'diag-options');
+				n.options.forEach((o) => {
+					const b = this.el('button', 'diag-opt', o.label);
+					b.type = 'button';
+					b.addEventListener('click', () => this.go(o.suivant, o.label));
+					list.append(b);
+				});
+				box.append(list);
+			} else {
+				box.classList.add('is-result');
+				box.append(this.el('p', 'diag-r', n.resultat), this.el('p', 'diag-t', n.texte));
+				const actions = this.el('div', 'diag-actions');
+				if (n.guide) {
+					const a = this.el('a', 'diag-btn', 'Ouvrir le guide →');
+					a.href = this.dataset.base + n.guide;
+					actions.append(a);
+				}
+				if (n.proposer) {
+					const a = this.el('a', 'diag-btn', 'Proposer une solution');
+					a.href = this.dataset.proposer!;
+					actions.append(a);
+				}
+				const r = this.el('button', 'diag-btn ghost', 'Recommencer');
+				(r as HTMLButtonElement).type = 'button';
+				r.addEventListener('click', () => this.back(0));
+				actions.append(r);
+				box.append(actions);
+			}
+			body.replaceChildren(box);
+		}
+	}
+	customElements.define('ri-diagnostic', RiDiagnostic);
+</script>
+
+<style>
+	.diag {
+		display: block;
+		margin-block: 1.5rem;
+		padding: 1.25rem;
+		border-radius: var(--ri-radius-lg);
+		border: 1px solid var(--ri-border);
+		background:
+			radial-gradient(90% 120% at 100% 0%, var(--ri-glow), transparent 55%),
+			var(--sl-color-gray-6);
+	}
+	.diag-head {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+	}
+	.diag-badge {
+		font-size: 0.72rem;
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--sl-color-black);
+		background: var(--ri-amber);
+		padding: 0.2rem 0.55rem;
+		border-radius: 6px;
+	}
+	.diag-title {
+		font-weight: 700;
+		color: var(--sl-color-white);
+	}
+	.diag-trail {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-top: 0.8rem;
+	}
+	.diag-trail:empty { display: none; }
+	:global(.diag-step) {
+		font: inherit;
+		font-size: 0.78rem;
+		color: var(--sl-color-gray-2);
+		background: var(--sl-color-gray-5);
+		border: 0;
+		border-radius: 999px;
+		padding: 0.2rem 0.65rem;
+		cursor: pointer;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	:global(.diag-step)::after { content: ' ↩'; opacity: 0.6; }
+	:global(.diag-card) {
+		margin-top: 1rem;
+		animation: diag-in 0.25s ease both;
+	}
+	@keyframes diag-in {
+		from { opacity: 0; transform: translateY(6px); }
+	}
+	:global(.diag-q) {
+		font-size: 1.15rem;
+		font-weight: 700;
+		color: var(--sl-color-white);
+		margin: 0;
+	}
+	:global(.diag-aide) {
+		margin: 0.3rem 0 0;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+	:global(.diag-options) {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 0.9rem;
+	}
+	:global(.diag-opt) {
+		font: inherit;
+		text-align: start;
+		color: var(--sl-color-gray-1);
+		background: var(--sl-color-black);
+		border: 1px solid var(--ri-border);
+		border-radius: var(--ri-radius);
+		padding: 0.75rem 1rem;
+		cursor: pointer;
+		transition: border-color 0.15s, transform 0.15s;
+	}
+	:global(.diag-opt:hover) {
+		border-color: var(--sl-color-accent);
+		transform: translateX(3px);
+	}
+	:global(.diag-card.is-result) {
+		border-inline-start: 4px solid var(--sl-color-accent);
+		padding-inline-start: 1rem;
+	}
+	:global(.diag-r) {
+		font-size: 1.15rem;
+		font-weight: 800;
+		color: var(--sl-color-accent-high);
+		margin: 0;
+	}
+	:global(.diag-t) {
+		margin: 0.35rem 0 0;
+		color: var(--sl-color-gray-2);
+	}
+	:global(.diag-actions) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 1rem;
+	}
+	:global(.diag-btn) {
+		font: inherit;
+		font-size: var(--sl-text-sm);
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+		padding: 0.5rem 0.95rem;
+		border-radius: 999px;
+		border: 1px solid var(--sl-color-accent);
+		background: var(--sl-color-accent);
+		color: var(--sl-color-black);
+	}
+	:global(.diag-btn.ghost) {
+		background: transparent;
+		color: var(--sl-color-white);
+		border-color: var(--sl-color-gray-4);
+	}
+</style>
