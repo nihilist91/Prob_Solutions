@@ -27,7 +27,7 @@ export type Guide = {
 	updated_at: string;
 };
 
-export type ResourceKind = 'programme' | 'outil' | 'script' | 'document';
+export type ResourceKind = 'programme' | 'outil' | 'script' | 'document' | 'canevas' | 'formulaire';
 export type Resource = {
 	id: string;
 	kind: ResourceKind;
@@ -41,6 +41,7 @@ export type Resource = {
 	mime_type: string | null;
 	external_url: string | null;
 	guide_id: string | null;
+	tags: string[];
 	author_name: string | null;
 	city: string | null;
 	downloads: number;
@@ -61,9 +62,13 @@ export type CategorySlug =
 	| 'navigateurs-certificats'
 	| 'java'
 	| 'applications'
+	| 'signature'
+	| 'banque'
+	| 'messagerie'
 	| 'reseau'
 	| 'impression'
-	| 'postes';
+	| 'postes'
+	| 'securite';
 
 export const GUIDE_LIST_COLUMNS =
 	'id,slug,title,summary,category,codes,level,duration,author_name,city,views,created_at,updated_at';

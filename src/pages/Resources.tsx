@@ -14,7 +14,8 @@ function guessKind(name: string): ResourceKind {
 	const e = name.split('.').pop()?.toLowerCase() ?? '';
 	if (['exe', 'msi', 'zip', '7z', 'rar', 'jar', 'iso'].includes(e)) return 'programme';
 	if (['bat', 'cmd', 'ps1', 'vbs', 'sh', 'py', 'reg'].includes(e)) return 'script';
-	if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'odt'].includes(e)) return 'document';
+	if (['xls', 'xlsx', 'ods'].includes(e)) return 'canevas';
+	if (['pdf', 'doc', 'docx', 'ppt', 'pptx', 'txt', 'odt'].includes(e)) return 'document';
 	return 'outil';
 }
 
@@ -34,6 +35,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
 		category: '',
 		guide_id: '',
 		external_url: '',
+		tags: '',
 		author_name: who?.pseudo ?? '',
 		city: who?.ville ?? '',
 	});
@@ -71,6 +73,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
 				description: f.description.trim(),
 				category: f.category || null,
 				guide_id: f.guide_id || null,
+				tags: f.tags.split(/[,;]/).map((t) => t.trim()).filter(Boolean),
 				external_url: externe ? f.external_url.trim() : null,
 				file_path,
 				file_name: file && !externe ? file.name : null,
@@ -194,6 +197,9 @@ function UploadForm({ onDone }: { onDone: () => void }) {
 					</select>
 				</Field>
 			</div>
+			<Field label="Étiquettes" hint="Applications concernées, séparées par des virgules : GID, GIR, SIAB…">
+				<input className="input" value={f.tags} onChange={(e) => set('tags', e.target.value)} placeholder="GID, Certificat" />
+			</Field>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Field label="Partagé par">
 					<input className="input" value={f.author_name} onChange={(e) => set('author_name', e.target.value)} />
@@ -223,6 +229,7 @@ export default function Resources() {
 	const [all, setAll] = useState<Resource[] | null>(null);
 	const [tab, setTab] = useState<ResourceKind | ''>('');
 	const [q, setQ] = useState('');
+	const [tag, setTag] = useState('');
 	const open = params.get('deposer') === '1';
 	const focus = params.get('voir');
 
@@ -243,9 +250,17 @@ export default function Resources() {
 		const n = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 		const words = n(q).split(/\s+/).filter(Boolean);
 		return (all ?? []).filter(
-			(r) => (!tab || r.kind === tab) && words.every((w) => n(`${r.name} ${r.description} ${r.version ?? ''} ${r.file_name ?? ''}`).includes(w)),
+			(r) =>
+				(!tab || r.kind === tab) &&
+				(!tag || (r.tags ?? []).includes(tag)) &&
+				words.every((w) => n(`${r.name} ${r.description} ${r.version ?? ''} ${r.file_name ?? ''} ${(r.tags ?? []).join(' ')}`).includes(w)),
 		);
-	}, [all, tab, q]);
+	}, [all, tab, q, tag]);
+	const topTags = useMemo(() => {
+		const c = new Map<string, number>();
+		(all ?? []).filter((r) => !tab || r.kind === tab).forEach((r) => (r.tags ?? []).forEach((t) => c.set(t, (c.get(t) ?? 0) + 1)));
+		return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([t]) => t);
+	}, [all, tab]);
 
 	const count = (k: ResourceKind) => (all ?? []).filter((r) => r.kind === k).length;
 	const totalSize = (all ?? []).reduce((s, r) => s + (r.file_size ?? 0), 0);
@@ -255,7 +270,7 @@ export default function Resources() {
 		<>
 			<PageHeader
 				title="Outils & programmes"
-				text="Les installateurs, utilitaires, scripts et documents dont on a besoin au poste, prêts à télécharger."
+				text="Installateurs, utilitaires, manuels, formulaires et canevas vierges dont on a besoin au poste, prêts à télécharger."
 				actions={
 					<button className="btn-primary" onClick={() => setParams({ deposer: '1' })}>
 						<Upload size={16} /> Déposer un fichier
@@ -265,7 +280,7 @@ export default function Resources() {
 
 			<div className="mb-6 flex flex-wrap items-center gap-3">
 				<div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1">
-					{(['', 'programme', 'outil', 'script', 'document'] as const).map((k) => {
+					{(['', 'programme', 'outil', 'script', 'document', 'formulaire', 'canevas'] as const).map((k) => {
 						const Icon = k ? KINDS[k].icon : FileBox;
 						return (
 							<button
@@ -286,13 +301,28 @@ export default function Resources() {
 				</div>
 				{totalSize > 0 && <span className="text-xs text-faint">{formatSize(totalSize)} stockés sur 1 Go gratuit</span>}
 			</div>
+			{topTags.length > 0 && (
+				<div className="-mt-3 mb-6 flex flex-wrap gap-1.5">
+					{topTags.map((t) => (
+						<button
+							key={t}
+							onClick={() => setTag(tag === t ? '' : t)}
+							className={`rounded-full border px-2.5 py-1 text-xs font-bold transition ${
+								tag === t ? 'border-accent bg-accent text-accent-ink' : 'border-line-strong text-muted hover:border-accent hover:text-ink'
+							}`}
+						>
+							{t}
+						</button>
+					))}
+				</div>
+			)}
 
 			{all === null ? (
 				<Spinner />
 			) : list.length ? (
 				<div className="space-y-2.5">
 					{list.map((r) => (
-						<ResourceRow key={r.id} r={r} onDeleted={load} highlight={r.id === focus} />
+						<ResourceRow key={r.id} r={r} onDeleted={load} highlight={r.id === focus} onTag={setTag} />
 					))}
 				</div>
 			) : (

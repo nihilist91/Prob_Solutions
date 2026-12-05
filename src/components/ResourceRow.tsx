@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppWindow, Download, ExternalLink, FileText, Loader2, MapPin, ScrollText, Trash2, Wrench } from 'lucide-react';
+import { AppWindow, ClipboardList, Download, ExternalLink, FileSpreadsheet, FileText, Loader2, MapPin, ScrollText, Trash2, Wrench } from 'lucide-react';
 import { downloadResource, supabase, type Resource, type ResourceKind } from '../lib/supabase';
 import { formatSize, timeAgo } from '../lib/format';
 import { useAuth } from '../lib/auth';
@@ -8,13 +8,25 @@ import { useToast } from './ui';
 export const KINDS: Record<ResourceKind, { label: string; plural: string; icon: typeof AppWindow; tone: string }> = {
 	programme: { label: 'Programme', plural: 'Programmes', icon: AppWindow, tone: 'bg-accent-soft text-accent-strong' },
 	outil: { label: 'Outil', plural: 'Outils', icon: Wrench, tone: 'bg-amber-soft text-amber' },
-	script: { label: 'Script', plural: 'Scripts', icon: ScrollText, tone: 'bg-ok/10 text-ok' },
+	script: { label: 'Script', plural: 'Scripts', icon: ScrollText, tone: 'bg-accent-soft text-accent' },
 	document: { label: 'Document', plural: 'Documents', icon: FileText, tone: 'bg-surface-2 text-body' },
+	canevas: { label: 'Canevas', plural: 'Canevas', icon: FileSpreadsheet, tone: 'bg-ok/10 text-ok' },
+	formulaire: { label: 'Formulaire', plural: 'Formulaires', icon: ClipboardList, tone: 'bg-amber-soft text-amber' },
 };
 
 const ext = (name?: string | null) => name?.split('.').pop()?.toUpperCase().slice(0, 4);
 
-export default function ResourceRow({ r, onDeleted, highlight }: { r: Resource; onDeleted?: () => void; highlight?: boolean }) {
+export default function ResourceRow({
+	r,
+	onDeleted,
+	highlight,
+	onTag,
+}: {
+	r: Resource;
+	onDeleted?: () => void;
+	highlight?: boolean;
+	onTag?: (tag: string) => void;
+}) {
 	const { isAdmin } = useAuth();
 	const toast = useToast();
 	const [busy, setBusy] = useState(false);
@@ -57,6 +69,17 @@ export default function ResourceRow({ r, onDeleted, highlight }: { r: Resource; 
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="font-extrabold text-ink">{r.name}</span>
 					{r.version && <span className="chip py-0.5">v{r.version}</span>}
+					{(r.tags ?? []).slice(0, 4).map((t) =>
+						onTag ? (
+							<button key={t} type="button" onClick={() => onTag(t)} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted hover:text-accent-strong">
+								{t}
+							</button>
+						) : (
+							<span key={t} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted">
+								{t}
+							</span>
+						),
+					)}
 				</div>
 				{r.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{r.description}</p>}
 				<div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-faint">
