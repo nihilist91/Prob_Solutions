@@ -1,0 +1,219 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/jetbrains-mono';
+
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+@theme {
+	--font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+	/* Thème sombre (défaut) */
+	--color-bg: #0b1417;
+	--color-panel: #0f1b1f;
+	--color-surface: #132227;
+	--color-surface-2: #1a2c32;
+	--color-line: #ffffff12;
+	--color-line-strong: #ffffff24;
+	--color-ink: #f1f6f7;
+	--color-body: #c6d3d7;
+	--color-muted: #8a9da4;
+	--color-faint: #5b6f77;
+	--color-accent: #2dd4bf;
+	--color-accent-ink: #062a26;
+	--color-accent-soft: #2dd4bf1f;
+	--color-accent-strong: #99f6e4;
+	--color-amber: #fbbf24;
+	--color-amber-soft: #fbbf241f;
+	--color-danger: #f87171;
+	--color-danger-soft: #f871711f;
+	--color-ok: #34d399;
+
+	--radius-card: 16px;
+	--shadow-glow: 0 20px 50px -24px #2dd4bf55;
+}
+
+[data-theme='light'] {
+	--color-bg: #f5f8f8;
+	--color-panel: #ffffff;
+	--color-surface: #ffffff;
+	--color-surface-2: #eef3f3;
+	--color-line: #0b141714;
+	--color-line-strong: #0b141726;
+	--color-ink: #0b1417;
+	--color-body: #2c3d43;
+	--color-muted: #5b6f77;
+	--color-faint: #8a9da4;
+	--color-accent: #0f766e;
+	--color-accent-ink: #ffffff;
+	--color-accent-soft: #0f766e14;
+	--color-accent-strong: #115e59;
+	--color-amber: #b45309;
+	--color-amber-soft: #f59e0b1f;
+	--color-danger: #dc2626;
+	--color-danger-soft: #dc262614;
+	--color-ok: #059669;
+	--shadow-glow: 0 20px 50px -24px #0f766e44;
+}
+
+html {
+	color-scheme: dark;
+}
+html[data-theme='light'] {
+	color-scheme: light;
+}
+body {
+	@apply bg-bg font-sans text-body antialiased;
+}
+::selection {
+	background: var(--color-accent-soft);
+	color: var(--color-ink);
+}
+:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 2px;
+}
+
+/* Motif géométrique original (étoile à huit branches) */
+.motif {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%232dd4bf' stroke-width='1'%3E%3Crect x='18' y='18' width='20' height='20'/%3E%3Crect x='18' y='18' width='20' height='20' transform='rotate(45 28 28)'/%3E%3Cpath d='M0 28h7M49 28h7M28 0v7M28 49v7'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Composants réutilisables */
+@utility card {
+	@apply rounded-[var(--radius-card)] border border-line bg-surface;
+}
+@utility btn {
+	@apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+	@apply btn bg-accent text-accent-ink hover:brightness-110;
+}
+@utility btn-ghost {
+	@apply btn border border-line-strong text-ink hover:bg-surface-2;
+}
+@utility btn-danger {
+	@apply btn border border-danger/40 text-danger hover:bg-danger-soft;
+}
+@utility btn-icon {
+	@apply inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink;
+}
+@utility input {
+	@apply w-full rounded-xl border border-line-strong bg-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-faint transition outline-none focus:border-accent focus:ring-4 focus:ring-accent-soft;
+}
+@utility label {
+	@apply mb-1.5 block text-xs font-bold tracking-wide text-muted uppercase;
+}
+@utility chip {
+	@apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-xs font-semibold text-body;
+}
+@utility chip-code {
+	@apply inline-flex items-center rounded-md bg-accent-soft px-2 py-0.5 font-mono text-xs font-medium text-accent-strong;
+}
+
+/* ───────── Contenu des guides ───────── */
+.prose-ri {
+	@apply text-[15.5px] leading-7 text-body;
+}
+.prose-ri > * + * {
+	@apply mt-4;
+}
+.prose-ri h2 {
+	@apply mt-10 scroll-mt-24 text-2xl font-extrabold tracking-tight text-ink;
+}
+.prose-ri h3 {
+	@apply mt-8 scroll-mt-24 text-lg font-bold text-ink;
+}
+.prose-ri a {
+	@apply font-semibold text-accent-strong underline decoration-accent/40 underline-offset-4 hover:decoration-accent;
+}
+.prose-ri strong {
+	@apply font-bold text-ink;
+}
+.prose-ri ul {
+	@apply list-disc space-y-1.5 pl-5 marker:text-accent;
+}
+.prose-ri ol {
+	counter-reset: etape;
+	@apply space-y-3;
+}
+.prose-ri ol > li {
+	counter-increment: etape;
+	@apply relative pl-10;
+}
+.prose-ri ol > li::before {
+	content: counter(etape);
+	@apply absolute top-0.5 left-0 grid size-7 place-items-center rounded-full bg-accent text-xs font-extrabold text-accent-ink;
+}
+.prose-ri :not(pre) > code {
+	@apply rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] text-ink;
+}
+.prose-ri pre {
+	@apply overflow-x-auto rounded-xl border border-line bg-bg p-4 font-mono text-sm leading-6 text-ink;
+}
+.prose-ri img {
+	@apply rounded-xl border border-line;
+}
+.prose-ri table {
+	@apply w-full overflow-hidden rounded-xl border border-line text-sm;
+}
+.prose-ri th {
+	@apply bg-surface-2 px-3 py-2 text-left font-bold text-ink;
+}
+.prose-ri td {
+	@apply border-t border-line px-3 py-2;
+}
+.prose-ri blockquote {
+	@apply border-l-4 border-line-strong pl-4 text-muted;
+}
+.prose-ri hr {
+	@apply my-8 border-line;
+}
+.callout {
+	@apply rounded-xl border-l-4 px-4 py-3;
+}
+.callout > * + * {
+	@apply mt-2;
+}
+.callout-title {
+	@apply flex items-center gap-2 font-bold;
+}
+.callout-note {
+	@apply border-accent bg-accent-soft;
+}
+.callout-note .callout-title {
+	@apply text-accent-strong;
+}
+.callout-tip {
+	@apply border-ok bg-ok/10;
+}
+.callout-tip .callout-title {
+	@apply text-ok;
+}
+.callout-warning {
+	@apply border-amber bg-amber-soft;
+}
+.callout-warning .callout-title {
+	@apply text-amber;
+}
+.callout-danger {
+	@apply border-danger bg-danger-soft;
+}
+.callout-danger .callout-title {
+	@apply text-danger;
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.rise {
+	animation: rise 0.35s ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rise {
+		animation: none;
+	}
+}
