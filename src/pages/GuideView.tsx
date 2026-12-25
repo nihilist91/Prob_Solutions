@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Check, Clock, Eye, Link2, MapPin, Pencil, Stethoscope, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Eye, History, Link2, MapPin, Pencil, Stethoscope, Trash2 } from 'lucide-react';
 import { supabase, type Guide, type Resource } from '../lib/supabase';
 import { categoryOf, FallbackIcon, LEVELS } from '../lib/categories';
 import { formatDate } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import Markdown, { headingsOf } from '../components/Markdown';
 import ResourceRow from '../components/ResourceRow';
+import GuideHistory from '../components/GuideHistory';
 import { Empty, Spinner, useToast } from '../components/ui';
 
 const levelTone = { facile: 'text-ok', moyen: 'text-amber', 'avancé': 'text-danger' } as const;
@@ -16,12 +17,14 @@ export default function GuideView() {
 	const [g, setG] = useState<Guide | null | undefined>(undefined);
 	const [files, setFiles] = useState<Resource[]>([]);
 	const [copied, setCopied] = useState(false);
+	const [history, setHistory] = useState(false);
+	const [reload, setReload] = useState(0);
 	const { isAdmin } = useAuth();
 	const toast = useToast();
 	const nav = useNavigate();
 
 	useEffect(() => {
-		setG(undefined);
+		if (!reload) setG(undefined);
 		supabase
 			.from('guides')
 			.select('*')
@@ -30,11 +33,11 @@ export default function GuideView() {
 			.then(({ data }) => {
 				setG(data as Guide | null);
 				if (data) {
-					supabase.rpc('increment_guide_views', { guide: data.id });
+					if (!reload) supabase.rpc('increment_guide_views', { guide: data.id }).then(() => {});
 					supabase.from('resources').select('*').eq('guide_id', data.id).then(({ data }) => setFiles((data as Resource[]) ?? []));
 				}
 			});
-	}, [slug]);
+	}, [slug, reload]);
 
 	if (g === undefined) return <Spinner />;
 	if (g === null)
@@ -92,7 +95,10 @@ export default function GuideView() {
 									<MapPin size={14} /> {[g.author_name, g.city].filter(Boolean).join(' · ')}
 								</span>
 							)}
-							<span>Mis à jour le {formatDate(g.updated_at)}</span>
+							<span>
+								Mis à jour le {formatDate(g.updated_at)}
+								{g.last_editor && <> par {g.last_editor}</>}
+							</span>
 							<span className="flex items-center gap-1.5">
 								<Eye size={14} /> {g.views + 1} vues
 							</span>
@@ -107,6 +113,9 @@ export default function GuideView() {
 									}}
 								>
 									{copied ? <Check size={17} className="text-ok" /> : <Link2 size={17} />}
+								</button>
+								<button className="btn-icon" title="Historique des modifications" onClick={() => setHistory(true)}>
+									<History size={17} />
 								</button>
 								<Link to={`/guides/${g.slug}/modifier`} className="btn-icon" title="Modifier">
 									<Pencil size={17} />
@@ -149,6 +158,8 @@ export default function GuideView() {
 						</div>
 					</aside>
 				</article>
+
+				<GuideHistory guide={g} open={history} onClose={() => setHistory(false)} onRestored={() => setReload((n) => n + 1)} />
 
 				{toc.length > 1 && (
 					<nav className="hidden xl:block">

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, Loader2, X, XCircle } from 'lucide-react';
 
 /* ───────── Toasts ───────── */
@@ -53,7 +54,7 @@ export function Modal({
 		};
 	}, [open, onClose]);
 	if (!open) return null;
-	return (
+	return createPortal(
 		<div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm" onMouseDown={onClose}>
 			<div
 				role="dialog"
@@ -70,7 +71,8 @@ export function Modal({
 				</div>
 				<div className="p-5">{children}</div>
 			</div>
-		</div>
+		</div>,
+		document.body,
 	);
 }
 

@@ -28,7 +28,7 @@ Pourquoi ça arrive.
 Comment être sûr que c'est réglé.
 `;
 
-type Draft = Omit<Guide, 'id' | 'views' | 'created_at' | 'updated_at' | 'slug'> & { codesText: string; concerneText: string };
+type Draft = Omit<Guide, 'id' | 'views' | 'created_at' | 'updated_at' | 'slug' | 'last_editor'> & { codesText: string; concerneText: string };
 
 export default function GuideEditor() {
 	const { slug } = useParams();
@@ -70,7 +70,8 @@ export default function GuideEditor() {
 				if (data) {
 					const g = data as Guide;
 					setId(g.id);
-					setD({ ...g, codesText: g.codes.join(', '), concerneText: g.concerne.join(', ') });
+					const { last_editor: _le, ...rest } = g;
+					setD({ ...rest, codesText: g.codes.join(', '), concerneText: g.concerne.join(', ') });
 				}
 				setLoading(false);
 			});
@@ -130,6 +131,7 @@ export default function GuideEditor() {
 			content: d.content,
 			author_name: d.author_name?.trim() || null,
 			city: d.city?.trim() || null,
+			last_editor: who ? [who.pseudo, who.ville].filter(Boolean).join(' · ') : null,
 		};
 		let finalSlug = slug;
 		let error;

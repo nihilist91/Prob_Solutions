@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router';
-import { BookOpen, FileBox, Hash, Home, Link2, LogOut, Menu, Moon, Search, Stethoscope, Sun, UserRound, X } from 'lucide-react';
+import { BookOpen, Download, FileBox, Hash, Home, Link2, LogOut, Menu, Moon, Search, Stethoscope, Sun, UserRound, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { getIdentity } from '../lib/identity';
 import { openSearch } from './CommandPalette';
 import IdentityModal from './IdentityModal';
+import { useInstallPrompt } from '../lib/install';
 
 const NAV = [
 	{ to: '/', label: 'Accueil', icon: Home, end: true },
@@ -35,6 +36,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 	const [who, setWho] = useState(getIdentity());
 	const [editWho, setEditWho] = useState(false);
 	const loc = useLocation();
+	const { canInstall, install } = useInstallPrompt();
 
 	useEffect(() => setMenu(false), [loc.pathname]);
 	useEffect(() => {
@@ -77,6 +79,18 @@ export default function Layout({ children }: { children: ReactNode }) {
 					</NavLink>
 				))}
 			</nav>
+			{canInstall && (
+				<button
+					onClick={install}
+					className="mx-3 mb-1 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft px-3 py-2.5 text-left text-sm font-bold text-accent-strong transition hover:brightness-110"
+				>
+					<Download size={18} />
+					<span>
+						Installer l'application
+						<span className="block text-[11px] font-semibold text-muted">Une icône sur le bureau ou le téléphone</span>
+					</span>
+				</button>
+			)}
 			<div className="m-3 rounded-2xl border border-line bg-surface p-3">
 				<button onClick={() => setEditWho(true)} className="flex w-full items-center gap-2.5 text-left" title="Modifier mon pseudo et ma ville">
 					<span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft font-extrabold text-accent-strong">

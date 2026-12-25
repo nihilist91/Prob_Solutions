@@ -22,9 +22,20 @@ export type Guide = {
 	content: string;
 	author_name: string | null;
 	city: string | null;
+	last_editor: string | null;
 	views: number;
 	created_at: string;
 	updated_at: string;
+};
+
+export type GuideVersion = {
+	id: number;
+	guide_id: string;
+	slug: string;
+	title: string;
+	action: 'UPDATE' | 'DELETE';
+	data: Guide;
+	replaced_at: string;
 };
 
 export type ResourceKind = 'programme' | 'outil' | 'script' | 'document' | 'canevas' | 'formulaire';

@@ -1,25 +1,82 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { BookOpen, PenSquare, Search } from 'lucide-react';
-import { supabase, GUIDE_LIST_COLUMNS, type Guide } from '../lib/supabase';
+import { ArchiveRestore, BookOpen, PenSquare, Search, Trash2 } from 'lucide-react';
+import { supabase, GUIDE_LIST_COLUMNS, type Guide, type GuideVersion } from '../lib/supabase';
+import { useAuth } from '../lib/auth';
+import { formatDate } from '../lib/format';
 import { CATEGORIES } from '../lib/categories';
 import GuideCard from '../components/GuideCard';
-import { Empty, PageHeader, Spinner } from '../components/ui';
+import { Empty, PageHeader, Spinner, useToast } from '../components/ui';
+
+/** Guides supprimés (admin) : restaurables depuis leur dernière version. */
+function Corbeille({ existing, onRestored }: { existing: Set<string>; onRestored: () => void }) {
+	const [open, setOpen] = useState(false);
+	const [items, setItems] = useState<GuideVersion[] | null>(null);
+	const toast = useToast();
+	useEffect(() => {
+		if (!open) return;
+		supabase
+			.from('guide_versions')
+			.select('id,guide_id,slug,title,action,replaced_at,data')
+			.eq('action', 'DELETE')
+			.order('replaced_at', { ascending: false })
+			.then(({ data }) => setItems(((data as GuideVersion[]) ?? []).filter((v) => !existing.has(v.guide_id))));
+	}, [open, existing]);
+	async function restore(v: GuideVersion) {
+		const { data, error } = await supabase.rpc('restore_deleted_guide', { version_id: v.id });
+		if (error) return toast(error.message, 'err');
+		toast(`« ${v.title} » restauré`);
+		setItems((l) => l?.filter((x) => x.id !== v.id) ?? null);
+		onRestored();
+		return data;
+	}
+	return (
+		<section className="mt-12">
+			<button className="flex items-center gap-2 text-sm font-bold text-muted hover:text-ink" onClick={() => setOpen((o) => !o)}>
+				<Trash2 size={15} /> Guides supprimés {open ? '▾' : '▸'}
+			</button>
+			{open &&
+				(items === null ? (
+					<Spinner />
+				) : items.length === 0 ? (
+					<p className="mt-3 text-sm text-faint">Aucun guide supprimé.</p>
+				) : (
+					<ul className="card mt-3 divide-y divide-line">
+						{items.map((v) => (
+							<li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+								<span className="min-w-0 flex-1">
+									<span className="block truncate font-bold text-ink">{v.title}</span>
+									<span className="text-xs text-faint">Supprimé le {formatDate(v.replaced_at)}</span>
+								</span>
+								<button className="btn-ghost px-3 py-1.5" onClick={() => restore(v)}>
+									<ArchiveRestore size={15} /> Restaurer
+								</button>
+							</li>
+						))}
+					</ul>
+				))}
+		</section>
+	);
+}
 
 export default function Guides() {
+	const { isAdmin } = useAuth();
 	const [params, setParams] = useSearchParams();
 	const cat = params.get('categorie') ?? '';
 	const [all, setAll] = useState<Guide[] | null>(null);
 	const [q, setQ] = useState('');
 	const [tri, setTri] = useState<'recents' | 'populaires'>('recents');
 
-	useEffect(() => {
+	const load = () =>
 		supabase
 			.from('guides')
 			.select(GUIDE_LIST_COLUMNS)
 			.order('updated_at', { ascending: false })
 			.then(({ data }) => setAll((data as Guide[]) ?? []));
+	useEffect(() => {
+		load();
 	}, []);
+	const existing = useMemo(() => new Set((all ?? []).map((g) => g.id)), [all]);
 
 	const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 	const list = useMemo(() => {
@@ -91,6 +148,7 @@ export default function Guides() {
 					}
 				/>
 			)}
+			{isAdmin && all && <Corbeille existing={existing} onRestored={load} />}
 		</>
 	);
 }
